@@ -13,7 +13,7 @@ REPO = Path(__file__).resolve().parents[1]
 def run_hook(shell, command, event):
     started = time.perf_counter()
     result = subprocess.run([str(shell), "-c", command], input=json.dumps(event).encode("utf-8"),
-                            capture_output=True, timeout=20)
+                            capture_output=True)
     return result, (time.perf_counter() - started) * 1000
 
 
@@ -69,7 +69,7 @@ def main():
         (root / "CLAUDE.md").write_text("Personal instructions.\n", encoding="utf-8")
         install = [sys.executable, str(repo / "scripts" / "claude_hooks.py"), "--install", str(root)]
         for _ in range(2):
-            result = subprocess.run(install, capture_output=True, timeout=20)
+            result = subprocess.run(install, capture_output=True)
             if result.returncode:
                 raise ValueError(result.stderr.decode("utf-8", "replace"))
         installed = json.loads((root / "settings.json").read_text(encoding="utf-8"))

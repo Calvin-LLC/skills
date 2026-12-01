@@ -136,7 +136,7 @@ def install(root):
             handlers = [hook for hook in group["hooks"] if not is_managed(hook, REPO)]
             if handlers:
                 groups.append(dict(group, hooks=handlers))
-        group = {"hooks": [{"type": "command", "command": command, "timeout": 10}]}
+        group = {"hooks": [{"type": "command", "command": command}]}
         if event == "PreToolUse":
             group["matcher"] = TOOLS
         groups.append(group)
