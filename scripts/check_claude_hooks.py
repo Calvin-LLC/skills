@@ -91,7 +91,7 @@ def main():
                 event = native_event(case)
                 expected = None
                 if case["trigger"]:
-                    expected = "block" if event["hook_event_name"] == "Stop" else "ask" if name == "no-unapproved-push" else "deny"
+                    expected = "block" if event["hook_event_name"] == "Stop" else "ask" if name in ("no-unapproved-push", "single-line-commit") else "deny"
                 timings.append(check_case(shell, commands, event, expected))
         extra = [
             ({"hook_event_name": "PreToolUse", "tool_name": "PowerShell", "tool_input": {"command": "git push origin main"}}, "ask"),

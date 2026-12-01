@@ -91,7 +91,7 @@ def evaluate(event):
     reason = "\n\n".join("[%s] %s" % hit for hit in hits)
     if source == "text":
         return {"decision": "block", "reason": reason}
-    decision = "ask" if all(name == "no-unapproved-push" for name, _ in hits) else "deny"
+    decision = "ask" if all(name in ("no-unapproved-push", "single-line-commit") for name, _ in hits) else "deny"
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": decision,
                                    "permissionDecisionReason": reason}}
 
