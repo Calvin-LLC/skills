@@ -228,6 +228,12 @@ if (Test-Path (Join-Path $Dest "SOUL.md")) {
   }
 }
 
+$ClaudeRoot = Join-Path $UserHome ".claude"
+if (Test-Path -LiteralPath $ClaudeRoot) {
+  & py -3 (Join-Path $Dest "scripts\claude_hooks.py") --install $ClaudeRoot
+  if ($LASTEXITCODE -ne 0) { Stop-Install "Installing Claude Code rules failed. Python 3 must be available through py -3." }
+}
+
 $RulesDir = [IO.Path]::GetFullPath((Join-Path $Dest "rules")) + "\"
 $RuleFiles = @(if (Test-Path -LiteralPath $RulesDir) { Get-ChildItem -LiteralPath $RulesDir -Filter "*.md" -File })
 

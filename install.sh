@@ -216,6 +216,10 @@ if [ -f "${DEST}/SOUL.md" ]; then
   done
 fi
 
+if [ -d "${CLAUDE_ROOT}" ]; then
+  python3 "${DEST}/scripts/claude_hooks.py" --install "${CLAUDE_ROOT}"
+fi
+
 link_rules() {
   mkdir -p "$1"
   for rule in "${DEST}"/rules/*.md; do

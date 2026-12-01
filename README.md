@@ -28,6 +28,8 @@ muse skills enable <skill-name> --scope user
 sh install.sh        # Windows: powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
+For an installed Claude Code, the install scripts also register `PreToolUse` and `Stop` hooks that enforce `rules/*.md` and import `claude/CLAUDE.md`. They need Python 3 (`python3`, or `py -3` on Windows). To add only the hooks: `python3 ~/.agents/calvin-skills/scripts/claude_hooks.py --install ~/.claude`.
+
 Then call a skill by name:
 
 | Harness | Invocation |

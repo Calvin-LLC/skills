@@ -80,7 +80,8 @@ class InstallTest(unittest.TestCase):
         self.write("rules/one.md", RULE)
         self.write("scripts/check.py", STUB_CHECK)
         for name in ("install.ps1", "install.sh", "scripts/check_install.py", "scripts/hooks/pre-commit",
-                     "scripts/hooks/post-commit"):
+                     "scripts/hooks/post-commit", "scripts/claude_hooks.py", "scripts/check_rules.py",
+                     "claude/CLAUDE.md"):
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPO / name, target)
