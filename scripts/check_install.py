@@ -14,6 +14,7 @@ REPO = Path(__file__).resolve().parents[1]
 HOME = Path(os.environ.get("SKILLS_HOME") or Path.home())
 CLONE = HOME / ".agents" / "calvin-skills"
 OMP_AGENT = HOME / ".omp" / "agent"
+AGY_CONFIG = HOME / ".gemini" / "config"
 RULE_LIST = HOME / ".agents" / "calvin-skills-omp-rules.txt"
 LIST_LIMIT = 6
 
@@ -30,7 +31,7 @@ def tool_dirs():
 def soul_links():
     # OMP reads RULES.md and Muse Code reads AGENTS.md; neither reads SOUL.md.
     return [HOME / ".pi" / "agent" / "SOUL.md", HOME / ".hermes" / "SOUL.md", HOME / ".agents" / "SOUL.md",
-            OMP_AGENT / "RULES.md", tool_dirs()[1] / "AGENTS.md"]
+            OMP_AGENT / "RULES.md", tool_dirs()[1] / "AGENTS.md", AGY_CONFIG / "AGENTS.md"]
 
 
 def skill_roots():
@@ -126,6 +127,14 @@ def muse_leftovers(root, skills_dir):
             if removed_from_clone(((entry.get("source") or {}).get("path") or ""), skills_dir)]
 
 
+def registered_dirs(config):
+    try:
+        entries = json.loads(config.read_text(encoding="utf-8-sig")).get("entries") or []
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [real(entry["path"]) for entry in entries if isinstance(entry, dict) and entry.get("path")]
+
+
 def fix_command(dirty):
     if os.name == "nt":
         script = str(REPO / "install.ps1")
@@ -189,6 +198,10 @@ def main():
         if twice:
             findings.append("%s links %d skills its harness already loads from elsewhere, which lists them twice: %s"
                             % (root, len(twice), short_list(twice)))
+
+    if AGY_CONFIG.is_dir() and real(skills_dir) not in registered_dirs(AGY_CONFIG / "skills.json"):
+        findings.append("%s does not register %s, so Antigravity loads no skill from the clone"
+                        % (AGY_CONFIG / "skills.json", skills_dir))
 
     soul = CLONE / "SOUL.md"
     if soul.is_file():

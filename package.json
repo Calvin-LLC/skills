@@ -2,7 +2,7 @@
   "name": "@calvin-llc/skills",
   "version": "1.0.0",
   "private": true,
-  "description": "Calvin-LLC agent skills collection (security, accessibility, and workflow skills) for Pi, OMP, Hermes, Muse Code, Claude Code, and Codex",
+  "description": "Calvin-LLC agent skills collection (security, accessibility, and workflow skills) for Pi, OMP, Hermes, Muse Code, Claude Code, Antigravity, and Codex",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -16,6 +16,7 @@
     "hermes",
     "muse-code",
     "codex",
+    "antigravity",
     "security",
     "owasp",
     "wcag",

@@ -152,6 +152,25 @@ foreach ($Extra in @((Join-Path $UserHome ".omp\agent\skills"), (Join-Path $User
 Write-Host "OMP loads skills from its plugin: omp plugin install github:Calvin-LLC/skills, then omp plugin upgrade @calvin-llc/skills after each push"
 Write-Host "Pi loads skills from $(Join-Path $UserHome '.agents\skills')"
 
+$AgyConfig = Join-Path $UserHome ".gemini\config"
+if (Test-Path -LiteralPath $AgyConfig) {
+  $AgyList = Join-Path $AgyConfig "skills.json"
+  $AgySkills = $SkillsDir.TrimEnd('\')
+  $Raw = if (Test-Path -LiteralPath $AgyList) { Get-Content -Raw -Encoding UTF8 -LiteralPath $AgyList }
+  try {
+    $List = if ("$Raw".Trim()) { $Raw | ConvertFrom-Json } else { [pscustomobject]@{} }
+    if ($List -isnot [Management.Automation.PSCustomObject]) { throw "It does not hold a JSON object." }
+    $Entries = @($List.entries | Where-Object { $_ })
+    if (-not ($Entries | Where-Object { ("$($_.path)" -replace '/', '\').TrimEnd('\') -eq $AgySkills })) {
+      $List | Add-Member -Force -NotePropertyName entries -NotePropertyValue ($Entries + [pscustomobject]@{ path = $AgySkills })
+      [IO.File]::WriteAllText($AgyList, ($List | ConvertTo-Json -Depth 8))
+    }
+    Write-Host "Registered $AgySkills with Antigravity -> $AgyList"
+  } catch {
+    Write-Warning "Left $AgyList unchanged, so Antigravity loads no skill from $AgySkills. $($_.Exception.Message)"
+  }
+}
+
 # Muse Code copies skills into its own folder and tracks them in .muse; only muse may change that folder.
 $Muse = if (Test-Path -LiteralPath (Split-Path -Parent $MuseSkills)) { Get-MuseCommand }
 if ($Muse) {
@@ -195,7 +214,8 @@ if (Test-Path (Join-Path $Dest "SOUL.md")) {
     (Join-Path $UserHome ".hermes\SOUL.md"),
     (Join-Path $UserHome ".agents\SOUL.md"),
     (Join-Path $UserHome ".omp\agent\RULES.md"),
-    (Join-Path $UserHome ".config\muse\AGENTS.md")
+    (Join-Path $UserHome ".config\muse\AGENTS.md"),
+    (Join-Path $UserHome ".gemini\config\AGENTS.md")
   )
   foreach ($SoulLink in $SoulLinks) {
     if (-not (Test-Path -LiteralPath (Split-Path -Parent $SoulLink))) { continue }
@@ -243,6 +263,6 @@ if (Test-Path -LiteralPath (Split-Path -Parent $OmpRules)) {
   Write-Host "Linked OMP rules -> $OmpRules"
 }
 
-Write-Host "Invoke a skill: Claude Code/Hermes/Muse Code: /<name> | OMP/Pi: /skill:<name> | Codex: `$<name>"
+Write-Host "Invoke a skill: Claude Code/Hermes/Muse Code/Antigravity: /<name> | OMP/Pi: /skill:<name> | Codex: `$<name>"
 $Head = (& git -C $Dest rev-parse --short HEAD).Trim()
 Write-Host "Synced calvin-skills at $Head ($($SkillDirs.Count) skills) -> $Dest"

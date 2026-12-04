@@ -141,6 +141,33 @@ done
 echo "OMP loads skills from its plugin: omp plugin install github:Calvin-LLC/skills, then omp plugin upgrade @calvin-llc/skills after each push"
 echo "Pi loads skills from ${USER_HOME}/.agents/skills"
 
+agy_list="${USER_HOME}/.gemini/config/skills.json"
+if [ -d "${USER_HOME}/.gemini/config" ]; then
+  if grep -F -q "\"${DEST}/skills\"" "${agy_list}" 2>/dev/null; then
+    agy_listed=1
+  else
+    agy_listed=0
+    touch "${agy_list}"
+    AGY_ENTRY="{\"path\":\"${DEST}/skills\"}" awk '
+      { text = text $0 "\n" }
+      END {
+        entry = ENVIRON["AGY_ENTRY"]
+        if (match(text, /"entries"[ \t\r\n]*:[ \t\r\n]*\[/)) add = entry
+        else if (match(text, /^[ \t\r\n]*[{]/)) add = "\"entries\":[" entry "]"
+        else if (text ~ /[^ \t\r\n]/) exit 1
+        else { printf "{\"entries\":[%s]}\n", entry; exit }
+        rest = substr(text, RSTART + RLENGTH)
+        printf "%s%s%s%s", substr(text, 1, RSTART + RLENGTH - 1), add, (rest ~ /^[ \t\r\n]*[]}]/ ? "" : ","), rest
+      }' "${agy_list}" > "${agy_list}.new" && mv "${agy_list}.new" "${agy_list}" && agy_listed=1
+    rm -f "${agy_list}.new"
+  fi
+  if [ "${agy_listed}" = 1 ]; then
+    echo "Registered ${DEST}/skills with Antigravity -> ${agy_list}"
+  else
+    echo "warning: left ${agy_list} unchanged, so Antigravity loads no skill from ${DEST}/skills. It does not hold a JSON object." >&2
+  fi
+fi
+
 # Muse Code copies skills into its own folder and tracks them in .muse; only muse may change that folder.
 if [ -n "${muse_cmd}" ]; then
   if [ "${muse_managed}" = 1 ]; then
@@ -182,7 +209,8 @@ if [ -f "${DEST}/SOUL.md" ]; then
     "${USER_HOME}/.hermes/SOUL.md" \
     "${USER_HOME}/.agents/SOUL.md" \
     "${USER_HOME}/.omp/agent/RULES.md" \
-    "${MUSE_ROOT}/AGENTS.md"
+    "${MUSE_ROOT}/AGENTS.md" \
+    "${USER_HOME}/.gemini/config/AGENTS.md"
   do
     [ -d "$(dirname "${soul_link}")" ] || continue
     ln -sfn "${DEST}/SOUL.md" "${soul_link}"
@@ -211,6 +239,6 @@ for skill_dir in "${DEST}"/skills/*; do
   [ -f "${skill_dir}/SKILL.md" ] || continue
   s="$(basename "${skill_dir}")"
   count=$((count + 1))
-  echo "  - ${s}  (Claude Code/Hermes/Muse Code: /${s} | OMP/Pi: /skill:${s} | Codex: \$${s})"
+  echo "  - ${s}  (Claude Code/Hermes/Muse Code/Antigravity: /${s} | OMP/Pi: /skill:${s} | Codex: \$${s})"
 done
 echo "Synced calvin-skills at $(git -C "${DEST}" rev-parse --short HEAD) (${count} skills) -> ${DEST}"

@@ -3,6 +3,7 @@
 Windows drives install.ps1 and POSIX drives install.sh. The real home is never touched:
 SKILLS_HOME moves every path the installer and the checker derive from it.
 """
+import json
 import os
 import shutil
 import stat
@@ -24,8 +25,9 @@ elif not WINDOWS and not shutil.which("sh"):
 SOUL = "# soul\nkeep it short\n"
 STUB_CHECK = "import os, sys\nsys.exit(1 if os.path.exists('BLOCK') else 0)\n"
 SKILL_ROOTS = [".agents/skills", ".claude/skills", ".hermes/skills", ".config/muse/skills", ".codex/skills"]
-SOUL_LINKS = [".pi/agent/SOUL.md", ".hermes/SOUL.md", ".agents/SOUL.md", ".omp/agent/RULES.md", ".config/muse/AGENTS.md"]
-HARNESS_HOMES = [".claude", ".hermes", ".config/muse", ".codex", ".pi/agent", ".omp/agent"]
+SOUL_LINKS = [".pi/agent/SOUL.md", ".hermes/SOUL.md", ".agents/SOUL.md", ".omp/agent/RULES.md", ".config/muse/AGENTS.md",
+              ".gemini/config/AGENTS.md"]
+HARNESS_HOMES = [".claude", ".hermes", ".config/muse", ".codex", ".pi/agent", ".omp/agent", ".gemini/config"]
 RULE = "---\ncondition: 'x'\nscope: text\n---\nBody.\n"
 
 
@@ -156,7 +158,7 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(rule.read_text(encoding="utf-8").replace("\r\n", "\n"), RULE)
 
     def test_harness_that_is_not_installed_gets_no_folder(self):
-        absent = [".hermes", ".codex", ".pi", ".omp", ".config"]
+        absent = [".hermes", ".codex", ".pi", ".omp", ".config", ".gemini"]
         for harness in absent:
             shutil.rmtree(self.home / harness)
         muse_calls = self.install_muse_stub()
@@ -433,6 +435,44 @@ class InstallTest(unittest.TestCase):
         self.installed()
         entry = self.home / ".config" / "muse" / "skills" / "alpha"
         self.assertEqual(os.path.realpath(entry), os.path.realpath(self.clone / "skills" / "alpha"))
+
+    def test_antigravity_gets_the_clone_skills_folder_through_skills_json(self):
+        config = self.home / ".gemini" / "config"
+        self.installed()
+        listed = json.loads((config / "skills.json").read_text(encoding="utf-8"))
+        self.assertEqual([os.path.realpath(e["path"]) for e in listed["entries"]], [os.path.realpath(self.clone / "skills")])
+        self.assertFalse(os.path.lexists(config / "skills"))
+        (config / "skills.json").unlink()
+        self.assertVerdict(self.check(), "FAIL", 1, "does not register")
+        self.installed()
+        self.assertVerdict(self.check(), "PASS", 0)
+
+    def test_antigravity_skills_json_keeps_what_it_held(self):
+        path = self.home / ".gemini" / "config" / "skills.json"
+        clone_skills = os.path.realpath(self.clone / "skills")
+        inherits = [{"path": "/shared/skills.json", "exclude": ["old-.*"]}]
+        mine = {"path": "/mine/skills", "include_only": ["one"]}
+        for held in ({"inherits": inherits, "entries": [mine]}, {"entries": []}, {"inherits": inherits}, {}):
+            with self.subTest(held=held):
+                path.write_text(json.dumps(held, indent=2), encoding="utf-8")
+                self.installed()
+                self.installed()
+                listed = json.loads(path.read_text(encoding="utf-8"))
+                kept = [e for e in listed["entries"] if os.path.realpath(e["path"]) != clone_skills]
+                self.assertEqual(kept, held.get("entries", []))
+                self.assertEqual(len(listed["entries"]), len(kept) + 1)
+                self.assertEqual(listed.get("inherits"), held.get("inherits"))
+                self.assertVerdict(self.check(), "PASS", 0)
+
+    def test_antigravity_skills_json_that_is_not_an_object_is_left_alone(self):
+        path = self.home / ".gemini" / "config" / "skills.json"
+        for held in ("not json\n", "[]\n"):
+            with self.subTest(held=held):
+                path.write_text(held, encoding="utf-8", newline="\n")
+                proc = self.installed()
+                self.assertEqual(path.read_text(encoding="utf-8"), held)
+                self.assertIn("unchanged", (proc.stdout + proc.stderr).lower())
+                self.assertVerdict(self.check(), "FAIL", 1, "does not register")
 
     def test_pre_commit_blocks_and_post_commit_syncs(self):
         self.installed()
