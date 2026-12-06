@@ -27,8 +27,11 @@ STUB_CHECK = "import os, sys\nsys.exit(1 if os.path.exists('BLOCK') else 0)\n"
 SKILL_ROOTS = [".agents/skills", ".claude/skills", ".hermes/skills", ".config/muse/skills", ".codex/skills"]
 SOUL_LINKS = [".pi/agent/SOUL.md", ".hermes/SOUL.md", ".agents/SOUL.md", ".omp/agent/RULES.md", ".config/muse/AGENTS.md",
               ".gemini/config/AGENTS.md"]
-HARNESS_HOMES = [".claude", ".hermes", ".config/muse", ".codex", ".pi/agent", ".omp/agent", ".gemini/config"]
+HARNESS_HOMES = [".claude", ".hermes", ".config/muse", ".codex", ".pi/agent", ".omp/agent", ".gemini/config", ".prime/agent"]
 RULE = "---\ncondition: 'x'\nscope: text\n---\nBody.\n"
+RULE_DIRS = [".omp/agent/rules", ".gemini/config/rules"]
+PRIME_RULES = ".prime/agent/AGENTS.md"
+PRIME_TEXT = "# soul\nkeep it short\n\n## one\n\nBody.\n"
 
 
 def forget_readonly(func, path, _exc):
@@ -154,11 +157,13 @@ class InstallTest(unittest.TestCase):
             self.assertEqual(os.path.realpath(entry), os.path.realpath(self.clone / "skills" / "alpha"), root)
         for link in SOUL_LINKS:
             self.assertEqual((self.home / link).read_text(encoding="utf-8").replace("\r\n", "\n"), SOUL, link)
-        rule = self.home / ".omp" / "agent" / "rules" / "one.md"
-        self.assertEqual(rule.read_text(encoding="utf-8").replace("\r\n", "\n"), RULE)
+        for folder in RULE_DIRS:
+            rule = self.home / folder / "one.md"
+            self.assertEqual(rule.read_text(encoding="utf-8").replace("\r\n", "\n"), RULE, folder)
+        self.assertEqual((self.home / PRIME_RULES).read_bytes(), PRIME_TEXT.encode("utf-8"))
 
     def test_harness_that_is_not_installed_gets_no_folder(self):
-        absent = [".hermes", ".codex", ".pi", ".omp", ".config", ".gemini"]
+        absent = [".hermes", ".codex", ".pi", ".omp", ".config", ".gemini", ".prime"]
         for harness in absent:
             shutil.rmtree(self.home / harness)
         muse_calls = self.install_muse_stub()
@@ -274,38 +279,68 @@ class InstallTest(unittest.TestCase):
         self.assertVerdict(self.check(), "PASS", 0)
 
     def test_missing_and_stale_rules_fail(self):
-        self.installed()
-        rule = self.home / ".omp" / "agent" / "rules" / "one.md"
-        rule.unlink()
-        self.assertVerdict(self.check(), "FAIL", 1, "lacks 1 rules: one.md")
-        rule.write_text("old rule\n", encoding="utf-8")
-        self.assertVerdict(self.check(), "FAIL", 1, "1 rules that differ from the clone: one.md")
-        self.installed()
-        self.assertVerdict(self.check(), "PASS", 0)
+        for folder in RULE_DIRS:
+            with self.subTest(folder=folder):
+                self.installed()
+                rule = self.home / folder / "one.md"
+                rule.unlink()
+                self.assertVerdict(self.check(), "FAIL", 1, "lacks 1 rules: one.md")
+                rule.write_text("old rule\n", encoding="utf-8")
+                self.assertVerdict(self.check(), "FAIL", 1, "1 rules that differ from the clone: one.md")
+                self.installed()
+                self.assertVerdict(self.check(), "PASS", 0)
 
-    def test_rule_removed_from_the_repo_leaves_omp(self):
+    def test_rule_removed_from_the_repo_leaves_omp_and_antigravity(self):
         self.write("rules/two.md", RULE)
         self.git("add", "-A")
         self.assertEqual(self.commit("two", hooks=False).returncode, 0)
         self.installed()
-        two = self.home / ".omp" / "agent" / "rules" / "two.md"
-        self.assertTrue(two.is_file())
+        for folder in RULE_DIRS:
+            self.assertTrue((self.home / folder / "two.md").is_file(), folder)
+        self.assertIn("## two", (self.home / PRIME_RULES).read_text(encoding="utf-8"))
         self.git("rm", "-q", "rules/two.md")
         self.assertEqual(self.commit("drop two", hooks=False).returncode, 0)
         self.git("fetch", "-q", self.source, "main", repo=self.clone)
         self.git("reset", "-q", "--keep", "FETCH_HEAD", repo=self.clone)
-        self.assertVerdict(self.check(), "FAIL", 1, "links 1 rules the clone no longer has: two.md")
+        failed = self.check()
+        self.assertVerdict(failed, "FAIL", 1, "links 1 rules the clone no longer has: two.md")
+        self.assertIn("differs from the clone's SOUL.md and rules", failed.stdout)
         self.installed()
-        self.assertFalse(os.path.lexists(two))
-        self.assertTrue((self.home / ".omp" / "agent" / "rules" / "one.md").is_file())
+        for folder in RULE_DIRS:
+            self.assertFalse(os.path.lexists(self.home / folder / "two.md"), folder)
+            self.assertTrue((self.home / folder / "one.md").is_file(), folder)
+        self.assertEqual((self.home / PRIME_RULES).read_bytes(), PRIME_TEXT.encode("utf-8"))
         self.assertVerdict(self.check(), "PASS", 0)
 
     def test_rule_the_installer_did_not_install_is_left_alone(self):
         self.installed()
-        own = self.home / ".omp" / "agent" / "rules" / "own.md"
-        own.write_text(RULE, encoding="utf-8")
+        for folder in RULE_DIRS:
+            (self.home / folder / "own.md").write_text(RULE, encoding="utf-8")
         self.installed()
-        self.assertTrue(own.is_file())
+        for folder in RULE_DIRS:
+            self.assertTrue((self.home / folder / "own.md").is_file(), folder)
+        self.assertVerdict(self.check(), "PASS", 0)
+
+    def test_prime_agent_rules_file_replaces_an_import_and_follows_the_clone(self):
+        prime_rules = self.home / PRIME_RULES
+        prime_rules.write_text("# Rules imported from somewhere\n", encoding="utf-8")
+        self.installed()
+        self.assertEqual(prime_rules.read_bytes(), PRIME_TEXT.encode("utf-8"))
+        prime_rules.write_text("# soul\nhand edit\n", encoding="utf-8")
+        self.assertVerdict(self.check(), "FAIL", 1, "differs from the clone's SOUL.md and rules")
+        self.commit_change("SOUL.md", "# soul\nnew line\n")
+        self.installed()
+        self.assertEqual(prime_rules.read_bytes(), PRIME_TEXT.replace("keep it short", "new line").encode("utf-8"))
+        self.assertVerdict(self.check(), "PASS", 0)
+
+    def test_prime_agent_rules_file_that_is_a_link_leaves_the_clone_untouched(self):
+        self.installed()
+        prime_rules = self.home / PRIME_RULES
+        prime_rules.unlink()
+        os.link(self.clone / "SOUL.md", prime_rules)
+        self.installed()
+        self.assertEqual((self.clone / "SOUL.md").read_text(encoding="utf-8").replace("\r\n", "\n"), SOUL)
+        self.assertEqual(prime_rules.read_bytes(), PRIME_TEXT.encode("utf-8"))
         self.assertVerdict(self.check(), "PASS", 0)
 
     def install_muse_stub(self):

@@ -8,6 +8,7 @@ condition:
 scope: "tool:bash"
 interruptMode: tool-only
 repeatMode: always
+trigger: always_on
 ---
 
 A commit message is a single imperative subject line of 72 characters or fewer, passed with one `-m`. Write no body, second `-m`, message file or heredoc unless the operator asked for a body in so many words. Follow `skill://commit`.

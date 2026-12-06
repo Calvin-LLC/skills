@@ -25,6 +25,7 @@ condition: 'HIT'
 scope: "tool:bash"
 interruptMode: tool-only
 repeatMode: always
+trigger: always_on
 ---
 
 Do the other thing.
@@ -95,6 +96,12 @@ class CheckRulesTest(unittest.TestCase):
     def test_rule_without_a_trigger_fails(self):
         self.put(RULE.replace("condition: 'HIT'\n", ""))
         self.assertFails("no condition or astCondition")
+
+    def test_rule_antigravity_would_skip_fails(self):
+        self.put(RULE.replace("trigger: always_on\n", ""))
+        self.assertFails("trigger is None")
+        self.put(RULE.replace("trigger: always_on", "trigger: manual"))
+        self.assertFails("trigger is 'manual'")
 
     def test_version_number_and_unknown_key_fail(self):
         self.put(RULE.replace("Do the other thing.", "Needs omp 19.1.1 or later."))

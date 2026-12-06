@@ -150,7 +150,7 @@ foreach ($Extra in @((Join-Path $UserHome ".omp\agent\skills"), (Join-Path $User
   if (-not (Get-ChildItem -LiteralPath $Extra -Force)) { Remove-Item -LiteralPath $Extra }
 }
 Write-Host "OMP loads skills from its plugin: omp plugin install github:Calvin-LLC/skills, then omp plugin upgrade @calvin-llc/skills after each push"
-Write-Host "Pi loads skills from $(Join-Path $UserHome '.agents\skills')"
+Write-Host "Pi and Prime Agent load skills from $(Join-Path $UserHome '.agents\skills')"
 
 $AgyConfig = Join-Path $UserHome ".gemini\config"
 if (Test-Path -LiteralPath $AgyConfig) {
@@ -230,39 +230,62 @@ if (Test-Path (Join-Path $Dest "SOUL.md")) {
   }
 }
 
-$OmpRules = Join-Path $UserHome ".omp\agent\rules"
-if (Test-Path -LiteralPath (Split-Path -Parent $OmpRules)) {
-  $RulesDir = [IO.Path]::GetFullPath((Join-Path $Dest "rules")) + "\"
-  $RuleList = Join-Path $UserHome ".agents\calvin-skills-omp-rules.txt"
+$RulesDir = [IO.Path]::GetFullPath((Join-Path $Dest "rules")) + "\"
+$RuleFiles = @(if (Test-Path -LiteralPath $RulesDir) { Get-ChildItem -LiteralPath $RulesDir -Filter "*.md" -File })
+
+function Sync-Rules($Folder, $ListName, $Label) {
+  $RuleList = Join-Path $UserHome ".agents\$ListName"
   $RuleNames = @()
   $HardLinked = @()
-  New-Item -ItemType Directory -Force -Path $OmpRules | Out-Null
-  if (Test-Path -LiteralPath $RulesDir) {
-    foreach ($Rule in Get-ChildItem -LiteralPath $RulesDir -Filter "*.md" -File) {
-      $RuleLink = Join-Path $OmpRules $Rule.Name
-      Remove-Entry $RuleLink
-      try {
-        New-Item -ItemType SymbolicLink -Path $RuleLink -Target $Rule.FullName | Out-Null
-      } catch {
-        New-Item -ItemType HardLink -Path $RuleLink -Target $Rule.FullName | Out-Null
-        $HardLinked += $Rule.Name
-      }
-      $RuleNames += $Rule.Name
+  New-Item -ItemType Directory -Force -Path $Folder | Out-Null
+  foreach ($Rule in $RuleFiles) {
+    $RuleLink = Join-Path $Folder $Rule.Name
+    Remove-Entry $RuleLink
+    try {
+      New-Item -ItemType SymbolicLink -Path $RuleLink -Target $Rule.FullName | Out-Null
+    } catch {
+      New-Item -ItemType HardLink -Path $RuleLink -Target $Rule.FullName | Out-Null
+      $HardLinked += $Rule.Name
     }
+    $RuleNames += $Rule.Name
   }
-  foreach ($Entry in Get-ChildItem -LiteralPath $OmpRules -Force -Attributes ReparsePoint) {
+  foreach ($Entry in Get-ChildItem -LiteralPath $Folder -Force -Attributes ReparsePoint) {
     $Target = "$($Entry.Target | Select-Object -First 1)" -replace '^\\\\\?\\', ''
     if ($Target.StartsWith($RulesDir, [StringComparison]::OrdinalIgnoreCase) -and -not (Test-Path -LiteralPath $Target)) { Remove-Entry $Entry.FullName }
   }
   if (Test-Path -LiteralPath $RuleList) {
     foreach ($Name in [IO.File]::ReadAllLines($RuleList)) {
-      if ($Name -match '^[^\\/:]+\.md$' -and $RuleNames -notcontains $Name) { Remove-Entry (Join-Path $OmpRules $Name) }
+      if ($Name -match '^[^\\/:]+\.md$' -and $RuleNames -notcontains $Name) { Remove-Entry (Join-Path $Folder $Name) }
     }
   }
   [IO.File]::WriteAllLines($RuleList, [string[]]$HardLinked)
-  Write-Host "Linked OMP rules -> $OmpRules"
+  Write-Host "Linked $Label rules -> $Folder"
 }
 
-Write-Host "Invoke a skill: Claude Code/Hermes/Muse Code/Antigravity: /<name> | OMP/Pi: /skill:<name> | Codex: `$<name>"
+if (Test-Path -LiteralPath (Join-Path $UserHome ".omp\agent")) {
+  Sync-Rules (Join-Path $UserHome ".omp\agent\rules") "calvin-skills-omp-rules.txt" "OMP"
+}
+if (Test-Path -LiteralPath $AgyConfig) {
+  Sync-Rules (Join-Path $AgyConfig "rules") "calvin-skills-agy-rules.txt" "Antigravity"
+}
+
+$PrimeAgent = Join-Path $UserHome ".prime\agent"
+if ((Test-Path -LiteralPath $PrimeAgent) -and (Test-Path (Join-Path $Dest "SOUL.md"))) {
+  $Parts = @(([IO.File]::ReadAllText((Join-Path $Dest "SOUL.md")) -replace "`r`n", "`n").Trim("`n"))
+  $RuleNames = [string[]]@($RuleFiles | ForEach-Object { $_.Name })
+  [Array]::Sort($RuleNames, [StringComparer]::Ordinal)
+  foreach ($Name in $RuleNames) {
+    $Lines = ([IO.File]::ReadAllText((Join-Path $RulesDir $Name)) -replace "`r`n", "`n") -split "`n"
+    $End = if ($Lines[0] -eq "---") { [Array]::IndexOf($Lines, "---", 1) } else { -1 }
+    $Body = [string]::Join("`n", $Lines, $End + 1, $Lines.Count - $End - 1).Trim("`n")
+    $Parts += "## $([IO.Path]::GetFileNameWithoutExtension($Name))`n`n$Body"
+  }
+  $PrimeRules = Join-Path $PrimeAgent "AGENTS.md"
+  Remove-Entry $PrimeRules
+  [IO.File]::WriteAllText($PrimeRules, ($Parts -join "`n`n") + "`n")
+  Write-Host "Wrote SOUL.md and $($RuleNames.Count) rules -> $PrimeRules"
+}
+
+Write-Host "Invoke a skill: Claude Code/Hermes/Muse Code/Antigravity: /<name> | OMP/Pi/Prime Agent: /skill:<name> | Codex: `$<name>"
 $Head = (& git -C $Dest rev-parse --short HEAD).Trim()
 Write-Host "Synced calvin-skills at $Head ($($SkillDirs.Count) skills) -> $Dest"

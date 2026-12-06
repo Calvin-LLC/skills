@@ -139,7 +139,7 @@ for extra in "${USER_HOME}/.omp/agent/skills" "${USER_HOME}/.pi/agent/skills"; d
   rmdir "${extra}" 2>/dev/null || true
 done
 echo "OMP loads skills from its plugin: omp plugin install github:Calvin-LLC/skills, then omp plugin upgrade @calvin-llc/skills after each push"
-echo "Pi loads skills from ${USER_HOME}/.agents/skills"
+echo "Pi and Prime Agent load skills from ${USER_HOME}/.agents/skills"
 
 agy_list="${USER_HOME}/.gemini/config/skills.json"
 if [ -d "${USER_HOME}/.gemini/config" ]; then
@@ -218,18 +218,51 @@ if [ -f "${DEST}/SOUL.md" ]; then
   done
 fi
 
-omp_rules="${USER_HOME}/.omp/agent/rules"
-if [ -d "${USER_HOME}/.omp/agent" ]; then
-  mkdir -p "${omp_rules}"
+link_rules() {
+  mkdir -p "$1"
   for rule in "${DEST}"/rules/*.md; do
     [ -f "${rule}" ] || continue
-    ln -sfn "${rule}" "${omp_rules}/$(basename "${rule}")"
+    ln -sfn "${rule}" "$1/$(basename "${rule}")"
   done
-  for entry in "${omp_rules}"/*; do
+  for entry in "$1"/*; do
     [ -L "${entry}" ] && [ ! -e "${entry}" ] || continue
     case "$(readlink "${entry}")" in "${DEST}/rules/"*) rm -f "${entry}" ;; esac
   done
-  echo "Linked OMP rules -> ${omp_rules}"
+  echo "Linked $2 rules -> $1"
+}
+if [ -d "${USER_HOME}/.omp/agent" ]; then link_rules "${USER_HOME}/.omp/agent/rules" OMP; fi
+if [ -d "${USER_HOME}/.gemini/config" ]; then link_rules "${USER_HOME}/.gemini/config/rules" Antigravity; fi
+
+prime_rules="${USER_HOME}/.prime/agent/AGENTS.md"
+if [ -d "${USER_HOME}/.prime/agent" ] && [ -f "${DEST}/SOUL.md" ]; then
+  rm -f "${prime_rules}"
+  (
+    LC_ALL=C
+    export LC_ALL
+    set -- "${DEST}/SOUL.md"
+    for rule in "${DEST}"/rules/*.md; do
+      if [ -f "${rule}" ]; then set -- "$@" "${rule}"; fi
+    done
+    awk -v soul="${DEST}/SOUL.md" '
+      function flush() {
+        if (!nfile) return
+        sub(/^\n+/, "", text)
+        sub(/\n+$/, "", text)
+        out = out (nfile > 1 ? "\n\n" : "") head text
+      }
+      FNR == 1 {
+        flush(); nfile++; text = ""; head = ""; skip = 0
+        if (FILENAME != soul) {
+          name = FILENAME; sub(/.*\//, "", name); sub(/\.md$/, "", name)
+          head = "## " name "\n\n"
+          if ($0 ~ /^---\r?$/) { skip = 1; next }
+        }
+      }
+      skip { if ($0 ~ /^---\r?$/) skip = 0; next }
+      { sub(/\r$/, ""); text = text $0 "\n" }
+      END { flush(); print out }' "$@"
+  ) > "${prime_rules}"
+  echo "Wrote SOUL.md and rules -> ${prime_rules}"
 fi
 
 echo ""
@@ -239,6 +272,6 @@ for skill_dir in "${DEST}"/skills/*; do
   [ -f "${skill_dir}/SKILL.md" ] || continue
   s="$(basename "${skill_dir}")"
   count=$((count + 1))
-  echo "  - ${s}  (Claude Code/Hermes/Muse Code/Antigravity: /${s} | OMP/Pi: /skill:${s} | Codex: \$${s})"
+  echo "  - ${s}  (Claude Code/Hermes/Muse Code/Antigravity: /${s} | OMP/Pi/Prime Agent: /skill:${s} | Codex: \$${s})"
 done
 echo "Synced calvin-skills at $(git -C "${DEST}" rev-parse --short HEAD) (${count} skills) -> ${DEST}"

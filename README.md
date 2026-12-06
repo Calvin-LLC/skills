@@ -2,7 +2,7 @@
 
 These are the skills I've made or picked up as I've gotten more familiar with LLMs and agentic development, all tuned with [skillopt](https://github.com/microsoft/SkillOpt). I pieced them together to fit my own workflow and standards.
 
-They work with most harnesses. I've tested them on Pi, Hermes, OMP, Claude Code, and Muse Code, and on Antigravity CLI on Windows, and they also support Codex. The skill text names what to do (spawn a subagent, ask the user, read session history) instead of one harness's tool names, so the same files work in each of them. Where a command differs between Linux/macOS and Windows, the skill gives both, and helper scripts ship in both forms (`.sh` plus `.ps1` or `.cmd`). Built on the [Open Agent Skills](https://agentskills.io) standard.
+They work with most harnesses. I've tested them on Pi, Hermes, OMP, Claude Code, Muse Code, and Prime Agent, and on Antigravity CLI on Windows, and they also support Codex. The skill text names what to do (spawn a subagent, ask the user, read session history) instead of one harness's tool names, so the same files work in each of them. Where a command differs between Linux/macOS and Windows, the skill gives both, and helper scripts ship in both forms (`.sh` plus `.ps1` or `.cmd`). Built on the [Open Agent Skills](https://agentskills.io) standard.
 
 ## Install
 
@@ -21,16 +21,17 @@ muse skills import --from claude
 # enable a skill (one skill per call):
 muse skills enable <skill-name> --scope user
 
-# Codex and Antigravity CLI, plus every harness above except OMP's skills (the script is in this repo)
+# Codex, Antigravity CLI and Prime Agent, plus every harness above except OMP's skills (the script is in this repo)
 sh install.sh        # Windows: powershell -File install.ps1
 ```
 
-`install.sh` and `install.ps1` clone this repository to `~/.agents/calvin-skills`, or update the copy there with `git pull --ff-only`. They link every skill into `~/.agents/skills`, and into `~/.claude/skills`, `~/.hermes/skills`, `~/.config/muse/skills`, and `~/.codex/skills` for each of those harnesses that is installed, which means its config folder (`~/.claude`, `~/.hermes`, `~/.config/muse`, `~/.codex`) already exists. Install a harness later and run the script again. Pi reads `~/.agents/skills` and OMP gets its skills from the plugin, so the scripts remove the links an earlier version made in `~/.pi/agent/skills` and `~/.omp/agent/skills`. Antigravity CLI counts as installed when `~/.gemini/config` exists. It gets no links, because on Windows it does not load a skill through a junction, the kind of link `install.ps1` makes. The scripts add the installed copy's `skills` folder to `~/.gemini/config/skills.json` and keep every entry already in that file. When the `muse` CLI is on `PATH`, they also enable every skill in Muse Code. A skill marked `disable-model-invocation: true` stays loadable there; its description starts "Manual only." so the model loads it only when you name it. `install.sh` honors `CLAUDE_CONFIG_DIR`, `MUSE_CONFIG_DIR`, and `CODEX_HOME`. `install.ps1` uses the default paths.
+`install.sh` and `install.ps1` clone this repository to `~/.agents/calvin-skills`, or update the copy there with `git pull --ff-only`. They link every skill into `~/.agents/skills`, and into `~/.claude/skills`, `~/.hermes/skills`, `~/.config/muse/skills`, and `~/.codex/skills` for each of those harnesses that is installed, which means its config folder (`~/.claude`, `~/.hermes`, `~/.config/muse`, `~/.codex`) already exists. Install a harness later and run the script again. Pi and Prime Agent read `~/.agents/skills` and OMP gets its skills from the plugin, so the scripts remove the links an earlier version made in `~/.pi/agent/skills` and `~/.omp/agent/skills`. Antigravity CLI counts as installed when `~/.gemini/config` exists. It gets no links, because on Windows it does not load a skill through a junction, the kind of link `install.ps1` makes. The scripts add the installed copy's `skills` folder to `~/.gemini/config/skills.json` and keep every entry already in that file. When the `muse` CLI is on `PATH`, they also enable every skill in Muse Code. A skill marked `disable-model-invocation: true` stays loadable there; its description starts "Manual only." so the model loads it only when you name it. `install.sh` honors `CLAUDE_CONFIG_DIR`, `MUSE_CONFIG_DIR`, and `CODEX_HOME`. `install.ps1` uses the default paths.
 
 The installer replaces files without asking. Back up your own copies first.
 
 - Both scripts link this repository's `SOUL.md` into each installed harness under the name that harness loads: `~/.omp/agent/RULES.md` (OMP reads it in main sessions and subagents), `~/.config/muse/AGENTS.md` (Muse Code), `~/.gemini/config/AGENTS.md` (Antigravity CLI), and `SOUL.md` in `~/.pi/agent`, `~/.hermes` and `~/.agents`. A file already at one of those paths is replaced.
-- Both scripts link every `rules/*.md` into `~/.omp/agent/rules/`. These are OMP stream rules that interrupt a push without approval, a commit with a body, `git add` of the whole tree, a throwaway file name, a new code comment, and an em dash in a reply. A rule removed from this repository loses its link on the next install.
+- Both scripts link every `rules/*.md` into `~/.omp/agent/rules/` and `~/.gemini/config/rules/`. In OMP these are stream rules that interrupt a push without approval, a commit with a body, `git add` of the whole tree, a throwaway file name, a new code comment, and an em dash in a reply. Antigravity CLI loads each one as an always-on rule (`trigger: always_on`). A rule removed from this repository loses its link on the next install.
+- Prime Agent counts as installed when `~/.prime/agent` exists. It has no rules folder, so both scripts write `~/.prime/agent/AGENTS.md` on every install: `SOUL.md`, then each rule's text under a `## <rule name>` heading. The file is replaced, never edited.
 - Both scripts delete any folder that has a skill's name in the skill directories before they link the new one. A Muse Code folder that Muse manages is updated through `muse skills update` and `muse skills install`, never deleted.
 - A skill removed from this repository leaves every harness on the next install: both scripts delete its link, and ask Muse Code to uninstall the copy it made from this repository. Antigravity CLI reads the installed copy's `skills` folder, so the skill leaves it when that copy updates.
 
@@ -41,7 +42,7 @@ From a checkout, `install.ps1 -Source .` (`sh install.sh --source .`) updates th
 | Harness | Invocation |
 |---|---|
 | Claude Code, Hermes, Muse Code, Antigravity CLI | `/<skill>` |
-| OMP, Pi | `/skill:<skill>` |
+| OMP, Pi, Prime Agent | `/skill:<skill>` |
 | Codex | `$<skill>` |
 
 ## Included skills

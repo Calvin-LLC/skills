@@ -15,7 +15,9 @@ HOME = Path(os.environ.get("SKILLS_HOME") or Path.home())
 CLONE = HOME / ".agents" / "calvin-skills"
 OMP_AGENT = HOME / ".omp" / "agent"
 AGY_CONFIG = HOME / ".gemini" / "config"
-RULE_LIST = HOME / ".agents" / "calvin-skills-omp-rules.txt"
+PRIME_AGENT = HOME / ".prime" / "agent"
+RULE_TARGETS = [(OMP_AGENT, HOME / ".agents" / "calvin-skills-omp-rules.txt"),
+                (AGY_CONFIG, HOME / ".agents" / "calvin-skills-agy-rules.txt")]
 LIST_LIMIT = 6
 
 
@@ -110,12 +112,27 @@ def dangling_links(root, skills_dir):
     return gone
 
 
-def dropped_rules(omp_rules, rules_dir):
+def dropped_rules(rule_list, linked_rules, rules_dir):
     try:
-        listed = RULE_LIST.read_text(encoding="utf-8").splitlines()
+        listed = rule_list.read_text(encoding="utf-8").splitlines()
     except OSError:
         return []
-    return [name for name in listed if name and not (rules_dir / name).exists() and os.path.lexists(omp_rules / name)]
+    return [name for name in listed if name and not (rules_dir / name).exists() and os.path.lexists(linked_rules / name)]
+
+
+def lf_text(path):
+    return path.read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
+
+
+def prime_rules_text(soul, rules_dir):
+    parts = [lf_text(soul).strip("\n")]
+    rules = sorted(rules_dir.glob("*.md"), key=lambda r: r.name) if rules_dir.is_dir() else []
+    for rule in rules:
+        lines = lf_text(rule).split("\n")
+        if lines[0] == "---" and "---" in lines[1:]:
+            lines = lines[lines.index("---", 1) + 1:]
+        parts.append("## %s\n\n%s" % (rule.stem, "\n".join(lines).strip("\n")))
+    return "\n\n".join(parts) + "\n"
 
 
 def muse_leftovers(root, skills_dir):
@@ -215,18 +232,28 @@ def main():
                 findings.append("%s differs from the clone's SOUL.md" % installed)
 
     rules_dir = CLONE / "rules"
-    omp_rules = OMP_AGENT / "rules"
-    if OMP_AGENT.is_dir():
-        rules = sorted(rules_dir.glob("*.md")) if rules_dir.is_dir() else []
-        missing = [r.name for r in rules if not (omp_rules / r.name).is_file()]
-        stale = [r.name for r in rules if r.name not in missing and (omp_rules / r.name).read_bytes() != r.read_bytes()]
+    rules = sorted(rules_dir.glob("*.md")) if rules_dir.is_dir() else []
+    for harness_dir, rule_list in RULE_TARGETS:
+        if not harness_dir.is_dir():
+            continue
+        linked_rules = harness_dir / "rules"
+        missing = [r.name for r in rules if not (linked_rules / r.name).is_file()]
+        stale = [r.name for r in rules if r.name not in missing and (linked_rules / r.name).read_bytes() != r.read_bytes()]
         if missing:
-            findings.append("%s lacks %d rules: %s" % (omp_rules, len(missing), short_list(missing)))
+            findings.append("%s lacks %d rules: %s" % (linked_rules, len(missing), short_list(missing)))
         if stale:
-            findings.append("%s has %d rules that differ from the clone: %s" % (omp_rules, len(stale), short_list(stale)))
-        gone = set(dangling_links(omp_rules, rules_dir) + dropped_rules(omp_rules, rules_dir)) if omp_rules.is_dir() else []
+            findings.append("%s has %d rules that differ from the clone: %s" % (linked_rules, len(stale), short_list(stale)))
+        gone = (set(dangling_links(linked_rules, rules_dir) + dropped_rules(rule_list, linked_rules, rules_dir))
+                if linked_rules.is_dir() else [])
         if gone:
-            findings.append("%s links %d rules the clone no longer has: %s" % (omp_rules, len(gone), short_list(gone)))
+            findings.append("%s links %d rules the clone no longer has: %s" % (linked_rules, len(gone), short_list(gone)))
+
+    prime_rules = PRIME_AGENT / "AGENTS.md"
+    if PRIME_AGENT.is_dir() and soul.is_file():
+        if not prime_rules.is_file():
+            findings.append("%s is missing" % prime_rules)
+        elif prime_rules.read_bytes() != prime_rules_text(soul, rules_dir).encode("utf-8"):
+            findings.append("%s differs from the clone's SOUL.md and rules" % prime_rules)
 
     if findings:
         for finding in findings:
