@@ -19,7 +19,6 @@ Each harness invokes the skill its own way:
 | Claude Code | `/wcag <url\|file.html>` |
 | Codex | `$wcag <url\|file.html>` |
 | OpenClaw | `/wcag <url\|file.html>` |
-| Hermes | `/wcag <url\|file.html>` |
 | Muse Code | `/wcag <url\|file.html>` |
 | Pi | `/skill:wcag <url\|file.html>` |
 | OMP | `/skill:wcag <url\|file.html>` |

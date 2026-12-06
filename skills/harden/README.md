@@ -19,7 +19,6 @@ Each harness invokes the skill its own way:
 | Claude Code | `/harden` |
 | Codex | `$harden` |
 | OpenClaw | `/harden` |
-| Hermes | `/harden` |
 | Muse Code | `/harden` |
 | Pi | `/skill:harden` |
 | OMP | `/skill:harden` |

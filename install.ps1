@@ -102,7 +102,6 @@ if ($Source) {
 $TargetRoots = @(
   (Join-Path $UserHome ".agents\skills"),
   (Join-Path $UserHome ".claude\skills"),
-  (Join-Path $UserHome ".hermes\skills"),
   (Join-Path $UserHome ".config\muse\skills"),
   (Join-Path $UserHome ".codex\skills")
 )
@@ -211,7 +210,6 @@ if (Test-Path (Join-Path $Dest "SOUL.md")) {
   # OMP reads RULES.md, in main sessions and subagents, and Muse Code reads AGENTS.md. Neither reads SOUL.md.
   $SoulLinks = @(
     (Join-Path $UserHome ".pi\agent\SOUL.md"),
-    (Join-Path $UserHome ".hermes\SOUL.md"),
     (Join-Path $UserHome ".agents\SOUL.md"),
     (Join-Path $UserHome ".omp\agent\RULES.md"),
     (Join-Path $UserHome ".config\muse\AGENTS.md"),
@@ -286,6 +284,6 @@ if ((Test-Path -LiteralPath $PrimeAgent) -and (Test-Path (Join-Path $Dest "SOUL.
   Write-Host "Wrote SOUL.md and $($RuleNames.Count) rules -> $PrimeRules"
 }
 
-Write-Host "Invoke a skill: Claude Code/Hermes/Muse Code/Antigravity: /<name> | OMP/Pi/Prime Agent: /skill:<name> | Codex: `$<name>"
+Write-Host "Invoke a skill: Claude Code/Muse Code/Antigravity: /<name> | OMP/Pi/Prime Agent: /skill:<name> | Codex: `$<name>"
 $Head = (& git -C $Dest rev-parse --short HEAD).Trim()
 Write-Host "Synced calvin-skills at $Head ($($SkillDirs.Count) skills) -> $Dest"

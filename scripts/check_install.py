@@ -32,8 +32,8 @@ def tool_dirs():
 
 def soul_links():
     # OMP reads RULES.md and Muse Code reads AGENTS.md; neither reads SOUL.md.
-    return [HOME / ".pi" / "agent" / "SOUL.md", HOME / ".hermes" / "SOUL.md", HOME / ".agents" / "SOUL.md",
-            OMP_AGENT / "RULES.md", tool_dirs()[1] / "AGENTS.md", AGY_CONFIG / "AGENTS.md"]
+    return [HOME / ".pi" / "agent" / "SOUL.md", HOME / ".agents" / "SOUL.md", OMP_AGENT / "RULES.md",
+            tool_dirs()[1] / "AGENTS.md", AGY_CONFIG / "AGENTS.md"]
 
 
 def skill_roots():
@@ -41,7 +41,6 @@ def skill_roots():
     return [
         HOME / ".agents" / "skills",
         claude / "skills",
-        HOME / ".hermes" / "skills",
         muse / "skills",
         codex / "skills",
     ]

@@ -24,10 +24,10 @@ elif not WINDOWS and not shutil.which("sh"):
 
 SOUL = "# soul\nkeep it short\n"
 STUB_CHECK = "import os, sys\nsys.exit(1 if os.path.exists('BLOCK') else 0)\n"
-SKILL_ROOTS = [".agents/skills", ".claude/skills", ".hermes/skills", ".config/muse/skills", ".codex/skills"]
-SOUL_LINKS = [".pi/agent/SOUL.md", ".hermes/SOUL.md", ".agents/SOUL.md", ".omp/agent/RULES.md", ".config/muse/AGENTS.md",
+SKILL_ROOTS = [".agents/skills", ".claude/skills", ".config/muse/skills", ".codex/skills"]
+SOUL_LINKS = [".pi/agent/SOUL.md", ".agents/SOUL.md", ".omp/agent/RULES.md", ".config/muse/AGENTS.md",
               ".gemini/config/AGENTS.md"]
-HARNESS_HOMES = [".claude", ".hermes", ".config/muse", ".codex", ".pi/agent", ".omp/agent", ".gemini/config", ".prime/agent"]
+HARNESS_HOMES = [".claude", ".config/muse", ".codex", ".pi/agent", ".omp/agent", ".gemini/config", ".prime/agent"]
 RULE = "---\ncondition: 'x'\nscope: text\n---\nBody.\n"
 RULE_DIRS = [".omp/agent/rules", ".gemini/config/rules"]
 PRIME_RULES = ".prime/agent/AGENTS.md"
@@ -163,7 +163,7 @@ class InstallTest(unittest.TestCase):
         self.assertEqual((self.home / PRIME_RULES).read_bytes(), PRIME_TEXT.encode("utf-8"))
 
     def test_harness_that_is_not_installed_gets_no_folder(self):
-        absent = [".hermes", ".codex", ".pi", ".omp", ".config", ".gemini", ".prime"]
+        absent = [".codex", ".pi", ".omp", ".config", ".gemini", ".prime"]
         for harness in absent:
             shutil.rmtree(self.home / harness)
         muse_calls = self.install_muse_stub()
@@ -271,7 +271,7 @@ class InstallTest(unittest.TestCase):
 
     def test_stale_soul_fails(self):
         self.installed()
-        soul = self.home / ".hermes" / "SOUL.md"
+        soul = self.home / ".pi" / "agent" / "SOUL.md"
         soul.unlink()
         soul.write_text("old soul\n", encoding="utf-8")
         self.assertVerdict(self.check(), "FAIL", 1, "SOUL.md differs")

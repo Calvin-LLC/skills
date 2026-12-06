@@ -103,7 +103,6 @@ muse_managed=0
 for target_root in \
   "${USER_HOME}/.agents/skills" \
   "${CLAUDE_ROOT}/skills" \
-  "${USER_HOME}/.hermes/skills" \
   "${MUSE_ROOT}/skills" \
   "${CODEX_ROOT}/skills"
 do
@@ -206,7 +205,6 @@ fi
 if [ -f "${DEST}/SOUL.md" ]; then
   for soul_link in \
     "${USER_HOME}/.pi/agent/SOUL.md" \
-    "${USER_HOME}/.hermes/SOUL.md" \
     "${USER_HOME}/.agents/SOUL.md" \
     "${USER_HOME}/.omp/agent/RULES.md" \
     "${MUSE_ROOT}/AGENTS.md" \
@@ -272,6 +270,6 @@ for skill_dir in "${DEST}"/skills/*; do
   [ -f "${skill_dir}/SKILL.md" ] || continue
   s="$(basename "${skill_dir}")"
   count=$((count + 1))
-  echo "  - ${s}  (Claude Code/Hermes/Muse Code/Antigravity: /${s} | OMP/Pi/Prime Agent: /skill:${s} | Codex: \$${s})"
+  echo "  - ${s}  (Claude Code/Muse Code/Antigravity: /${s} | OMP/Pi/Prime Agent: /skill:${s} | Codex: \$${s})"
 done
 echo "Synced calvin-skills at $(git -C "${DEST}" rev-parse --short HEAD) (${count} skills) -> ${DEST}"

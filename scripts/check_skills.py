@@ -26,13 +26,10 @@ VERSION_NUMBER = re.compile(r'\bv?\d+\.\d+\.\d+\b')  # goes stale on every upstr
 
 # Another harness's tool, CLI, path or config key. OMP's tools and internal URLs are the target and pass.
 LEAKS = [
-    (r'~/\.hermes|hermes/cache|HERMES_HOME', 'Hermes path'),
-    (r'\bstate\.db\b|\bsession export\b|\bhermes sessions\b|\bsession_search\b', 'Hermes session store; use the recall skill\'s scripts/sessions.py'),
-    (r'\bsubagent chat\b|delegation\.model|quick_commands|trusted_project_dirs', 'Hermes CLI or config key'),
     (r'`(?:search_files|delegate_task|ask_user_question|skill_view|skill_manage)`', 'one harness\'s tool name'),
     (r'`tasks` per call|up to \d+ `tasks`', 'one harness\'s subagent call shape'),
     (r'pi-dotfiles|/mnt/skills|[A-Z]:\\Users\\|/home/[a-z]+/|/Users/[a-z]+/', 'machine-specific path'),
-    (r'\bHermes-only\b|\bpi sessions\b|\bin Hermes\b(?! *[:,])', 'harness named outside a labelled branch'),
+    (r'\bpi sessions\b', 'harness named outside a labelled branch'),
     (r'(?<![\w}:.-])/tmp/', 'POSIX-only temp path; say the OS temp directory (it does not resolve for native Windows tools)'),
 ]
 HEADING = re.compile(r'^ {0,3}#{1,6}\s+(.*?)\s*#*\s*$')

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read agent session history from every harness store on this machine.
 
-Stores: OMP, Pi, Muse Code, Claude Code, Codex (JSONL files) and Hermes (SQLite).
+Stores: OMP, Pi, Muse Code, Claude Code and Codex (JSONL files).
 Output is JSONL on stdout, one event per line, same shape for every harness:
   {"harness", "session", "parent", "cwd", "child", "kind", "tool", "id", "ts", "text", "error"}
 kind is user | assistant | call | result. `id` is the harness's tool-call id (a call and
@@ -25,7 +25,6 @@ import glob
 import json
 import os
 import re
-import sqlite3
 import sys
 import time
 
@@ -157,24 +156,6 @@ def codex_events(path):
             yield 'result', '', text_of(p.get('output')), False, cid, ts
 
 
-def hermes_events(db, sid):
-    con = sqlite3.connect('file:%s?mode=ro' % db.replace('\\', '/'), uri=True)
-    for role, content, calls, tool, call_id, stamp in con.execute(
-            'select role, content, tool_calls, tool_name, tool_call_id, timestamp from messages where session_id=? order by id', (sid,)):
-        ts = iso(stamp)
-        if role == 'user':
-            yield 'user', '', content or '', False, '', ts
-        elif role == 'tool':
-            failed = bool(re.search(r'"exit_code": [1-9]|"error": "', (content or '')[:2000]))
-            yield 'result', tool or '', content or '', failed, call_id or '', ts
-        elif role == 'assistant':
-            if (content or '').strip():
-                yield 'assistant', '', content, False, '', ts
-            for c in json.loads(calls) if calls else []:
-                fn = c.get('function') or {}
-                yield 'call', fn.get('name') or '', fn.get('arguments') or '', False, c.get('id') or '', ts
-
-
 # --- discovery: each yields a session dict ------------------------------------
 
 def file_sessions(harness, root, pattern, reader, cwd_of, parent_of, sid_of):
@@ -183,13 +164,6 @@ def file_sessions(harness, root, pattern, reader, cwd_of, parent_of, sid_of):
         parent = parent_of(rel)
         yield {'harness': harness, 'session': sid_of(rel), 'parent': parent, 'child': bool(parent), 'when': os.path.getmtime(path),
                'cwd': lambda path=path: cwd_of(path), 'events': lambda path=path: reader(path), 'path': path}
-
-
-def hermes_sessions(db):
-    con = sqlite3.connect('file:%s?mode=ro' % db.replace('\\', '/'), uri=True)
-    for sid, parent, cwd, started in con.execute('select id, parent_session_id, cwd, started_at from sessions'):
-        yield {'harness': 'hermes', 'session': sid, 'parent': parent or '', 'child': bool(parent) or sid.startswith('cron_'),
-               'when': started or 0, 'cwd': lambda cwd=cwd: cwd or '', 'events': lambda sid=sid: hermes_events(db, sid), 'path': db}
 
 
 def stores():
@@ -218,11 +192,6 @@ def stores():
     if os.path.isdir(root):
         found.append(('codex', root, lambda r=root: file_sessions(
             'codex', r, '**/rollout-*.jsonl', codex_events, lambda p: head_match(p, cwd_json), lambda rel: '', stem)))
-    for db in (os.path.join(env_dir('HERMES_HOME', '.hermes'), 'state.db'),
-               os.path.join(os.environ.get('LOCALAPPDATA') or HOME, 'hermes', 'state.db')):
-        if os.path.isfile(db) and os.path.getsize(db) > 0:
-            found.append(('hermes', db, lambda d=db: hermes_sessions(d)))
-            break
     return found
 
 

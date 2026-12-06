@@ -1,6 +1,6 @@
 # Agent notes for this repository
 
-Skills live in `skills/<name>/SKILL.md`, with optional `references/` and `scripts/`. This repository is OMP-first: skill text names OMP's core tools (`read`, `write`, `edit`, `ast_edit`, `grep`, `glob`, `bash`, `eval`, `lsp`, `debug`, `task`, `wait`, `todo`, `ask`, `web_search`, and `browser` inside `eval`) and its internal URLs (`skill://`, `pr://`, `issue://`, `agent://`, `conflict://`) directly, and `rules/` and native Mermaid are first-class. The other seven harnesses load the same files, so `SOUL.md` stays in words any of them can act on.
+Skills live in `skills/<name>/SKILL.md`, with optional `references/` and `scripts/`. This repository is OMP-first: skill text names OMP's core tools (`read`, `write`, `edit`, `ast_edit`, `grep`, `glob`, `bash`, `eval`, `lsp`, `debug`, `task`, `wait`, `todo`, `ask`, `web_search`, and `browser` inside `eval`) and its internal URLs (`skill://`, `pr://`, `issue://`, `agent://`, `conflict://`) directly, and `rules/` and native Mermaid are first-class. The other six harnesses load the same files, so `SOUL.md` stays in words any of them can act on.
 
 ## Commands
 
@@ -20,7 +20,7 @@ A harness gets one copy of each skill. Pi and OMP get no link folder of their ow
 
 Antigravity gets no link folder either. It reads `~/.agents/skills` and `~/.gemini/config/skills`, but on Windows it loads a skill only from a real folder and skips a junction, so the links in `~/.agents/skills` load nothing there. The installer adds the clone's `skills` folder to `~/.gemini/config/skills.json` instead and keeps every other entry in that file. The path is absolute, because Antigravity does not expand `~/` on Windows. Antigravity lists a skill name once when two folders hold it. It keeps a skill with `disable-model-invocation: true` out of the model's list and loads it when the user types `/<name>`.
 
-The installer treats a harness as installed when its config folder exists (`~/.claude`, `~/.hermes`, `~/.config/muse`, `~/.codex`, `~/.pi/agent`, `~/.omp/agent`, `~/.gemini/config` for Antigravity, and `~/.prime/agent` for Prime Agent). It links skills, `SOUL.md` and rules only into those, and creates no folder for a harness that is absent. `~/.agents/skills` is always linked.
+The installer treats a harness as installed when its config folder exists (`~/.claude`, `~/.config/muse`, `~/.codex`, `~/.pi/agent`, `~/.omp/agent`, `~/.gemini/config` for Antigravity, and `~/.prime/agent` for Prime Agent). It links skills, `SOUL.md` and rules only into those, and creates no folder for a harness that is absent. `~/.agents/skills` is always linked.
 
 `SOUL.md` reaches a harness only under the file name that harness loads. OMP loads `~/.omp/agent/RULES.md`, in main sessions and subagents, and drops any `AGENTS.md` for subagents. Muse Code loads `AGENTS.md` in its config folder. Antigravity loads `~/.gemini/config/AGENTS.md` as a global rule and cuts a rule file off at 24,000 bytes. The installer links `SOUL.md` to all three.
 
@@ -38,7 +38,7 @@ Hooks are enabled per checkout by `git config core.hooksPath scripts/hooks`, whi
 
 | Rule | Enforcer |
 |---|---|
-| Skill text names OMP's core tools and internal URLs (`skill://`, `pr://`, `issue://`, `agent://`, `conflict://`) and no other harness's tool, CLI, config key or path: no Hermes name, no `ask_user_question`, no `/tmp/`, no machine-specific path. A cited file exists. | `scripts/check_skills.py`, `tests/test_checks.py` (the other harnesses' names; an OMP tool name that does not exist is judgment) |
+| Skill text names OMP's core tools and internal URLs (`skill://`, `pr://`, `issue://`, `agent://`, `conflict://`) and no other harness's tool, CLI, config key or path: no `ask_user_question`, no `/tmp/`, no machine-specific path. A cited file exists. | `scripts/check_skills.py`, `tests/test_checks.py` (the other harnesses' names; an OMP tool name that does not exist is judgment) |
 | A skill reaches another skill's file through `skill://<name>/<path>`, never `../<name>/`: OMP's `skill://` resolver rejects `..`. Every `skill://` URI and every "the **name** skill" names a skill or a file under `skills/`, unless the same sentence says "if installed". | `scripts/check_skills.py`, `tests/test_checks.py` |
 | An OMP feature that a setting gates and that is off by default (`ast_grep`, `computer`, and the `task` item fields `outputSchema`, `isolated` and `model`) is named with its setting and, in the same clause, the path that works at defaults. No other off-by-default tool is named (`github`, `security_scan`, `generate_image`, `tts`, `checkpoint`, `rewind`, the memory tools). | judgment |
 | A reference file names only sections, steps and phases its own `SKILL.md` has. | `scripts/check_skills.py` |
