@@ -58,6 +58,7 @@ Commit it only when the work is ambitious enough that a reviewer needs the trail
 - One row is one decision or checkpoint.
 - Append-only. A wrong call gets a new row that supersedes it. Never edit or delete history.
 - Prefer evidence produced by committed scripts over hand-made one-offs, so a reviewer can re-run it.
+- Evidence a receipt cites must exist on disk inside the trail. Facts that live only in harness state (task lists, delegation headers, self-reported model names) get exported to a file first; a receipt pointing at state nobody can reopen is the reviewer's first flag.
 
 ## Audit the log against the transcript
 
@@ -71,7 +72,7 @@ Correct the log, not the story, and never edit or delete a row, even an invented
 
 ## Cross-model review of the trail
 
-Before handing back, spawn a subagent on a different model family from the one that did the work. Self-review is not a substitute. The subagent reads the audit trail and the run's transcript, then flags what the user should pay attention to. Not a redo of the work, a scan for what's suboptimal or risky.
+Before handing back, spawn a subagent on a different model family from the one that did the work. Self-review is not a substitute. When the user has pinned the run's subagent models, the review still happens but on the pinned model with fresh context, and the Attention section names the deviation (same-model review) instead of quietly substituting another family. The subagent reads the audit trail and the run's transcript, then flags what the user should pay attention to. Not a redo of the work, a scan for what's suboptimal or risky.
 
 - Decisions logged with weak or absent evidence.
 - Verification steps skipped or claimed without proof in the transcript.
@@ -83,6 +84,10 @@ Every reply for a run that produced a trail ends with an "Attention" section. Le
 ## Reviewing the trail
 
 Read top to bottom, follow the evidence pointers, spot-check. GitHub renders a committed TSV as a table. In a terminal: `column -s$'\t' -t decisions.tsv` (PowerShell: `Import-Csv -Delimiter "`t" decisions.tsv | Format-Table`).
+
+## Reporting to the user
+
+The run's internal labels (gate ids, unit ids, phase codes) are the drafter's shorthand, not vocabulary the user shares. A user-facing report states each result by what it actually was; when a label must appear, lead with a one-line label → plain-purpose mapping and only then use the label. A bare unit id in a final report reads as jargon armor and gets bounced back.
 
 ## Composing this skill
 

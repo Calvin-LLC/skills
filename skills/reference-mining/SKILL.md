@@ -41,6 +41,6 @@ Inputs: `target` (path or URL), `reference` (one or more), optional `focus`, `co
 - A headline feature shipped disabled by default means its author distrusts it; mine what actually runs. A prebuilt binary beside headers caps the audit at the visible layer.
 - The same feature name can be a different mechanism. Name which one each side uses before transferring a number or a verdict.
 - Run the target's real function instead of reading it when a claim depends on its behavior.
-- Read the target's own record first: prior audits, comments marking an approach as tried and failed, and the user's earlier projects and data files. A recommendation the target already falsified is rejected however well the reference does it.
+- Read the target's own record first: prior audits, scorecards and eval records, comments marking an approach as tried and failed, and the user's earlier projects and data files. A recommendation the target already falsified is rejected however well the reference does it.
 - Scope a null result to what you searched ("no reference in this set does Y on this build"), sweep the whole reference tree before claiming it, and credit what the set does establish.
 - A reference that gets something wrong is evidence too; cite the defect, not the repo.

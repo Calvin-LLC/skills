@@ -69,3 +69,4 @@ Before any push, read `.github/workflows/*.yml` (or the equivalent) for a trigge
 - A file that carries credentials, sessions, or a database, before committing or pushing it even to a private repo: `references/shared-data.md`. It is a one-way door that needs the user's explicit choice.
 - Removing any worktree, or replaying side-branch commits onto the user's branch: `references/worktrees.md`. Removal can follow a junction and delete real data.
 - Proof that rests on a build log, prebuilt test binaries, or changed `.ps1` files: `references/local-proof.md`.
+- **Consolidating a folder into a standalone pushable repo** (vendoring nested checkouts without gitlinks, ignore policy for artifact-heavy trees, the stage-set size gate, path fixes after a move): see `references/standalone-repo-consolidation.md`.

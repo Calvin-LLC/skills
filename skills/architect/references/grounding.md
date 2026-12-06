@@ -6,7 +6,7 @@ Phase A cases that only some requests hit. Read the section that matches.
 
 Separate the user's wanted behavior from inherited roadmap gates before sketching. For every inherited gate, verify whether code or finite resources enforce it or it is only documented, and whether the new direction keeps, deletes, or defers it. A documented target is not a design constraint until that check is done.
 
-When the agreed design replaces a documented direction, mold the doc tree to the new model in the same change: delete superseded docs and sweep old-model mentions (the **code-dedup** skill's repo-hygiene pass, if installed), not just add the new doc beside the old ones.
+When the agreed design replaces a documented direction, mold the doc tree to the new model in the same change: delete superseded docs and sweep old-model mentions (a dedup skill's repo-hygiene pass, if installed), not just add the new doc beside the old ones.
 
 ## Direction sources conflict, or the direction doc holds no architecture
 

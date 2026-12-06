@@ -61,7 +61,7 @@ The repository holds 41 skills.
 | `reference-mining` | Check whether a reference project already solves a problem, or mine one for mechanisms when improving a target repository. The reference is evidence, and the skill never copies its code. |
 | `arch-export` | Write a sanitized architecture brief that an outside model with no repository access can review. |
 | `arch-import` | Check the outside reviewer's reply against the real code, run the bakeoff locally, apply the cheap safe wins, and end with a decision ledger and build order. |
-| `readme-clean` | Rewrite a README plain and concise, check every claim against the repository, and prove no technical fact was dropped. |
+| `readme-clean` | Rewrite a README plain and concise, check every claim against the repository, and prove no technical fact was dropped. Ships `scripts/doc_sweep.py`, which flags writing tells, long sentences, broken table rows, and backtick paths that exist nowhere in the repository. |
 | `writing-plans` | Write an implementation plan from a specification before touching code. |
 | `commit` | Git commit rules: one major feature per commit on `main`, a one-line message with no body, and no push until the change is proven locally. |
 | `init` | Build or refresh a repository's `AGENTS.md`, running each candidate command before writing it down. |

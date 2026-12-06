@@ -47,6 +47,16 @@ Inspect rendered interfaces, mockups, and wireframes with a multimodal vision mo
 4. **Iterate**:
    Make code changes, re-capture the screenshot, and run a second review to confirm resolution. Cap review cycles at two passes. If the second pass still fails, report what remains to the user.
 
+## Evidence audit over an image set
+
+For auditing a corpus (post screenshots, deliverable images), run one review per image with a FIXED audit prompt, then join to metadata afterward:
+
+1. **Blind reads.** The model sees the image only, never the caption, post text, or filename meaning. Otherwise the reading becomes a caption check.
+2. **Fixed prompt per image** (`--prompt`): ask (1) tool or window visible, (2) content type (disassembly, decompiled code, hex dump, struct, symbol list, docs, config, other), (3) verbatim transcription of key identifiers (names, addresses, constants), (4) one sentence on what the image actually shows. "Specific and terse" keeps rows parseable.
+3. **Batch for scale.** Split the file list into `batch_N.txt` (deterministic round-robin), one subagent per batch. Each writes `raw/<file>.txt` (full review) and `batch_N.jsonl` rows `{file, tool, content_type, identifiers, subject}`. Failures get a row too.
+4. **Tier from the data, not from a tag.** Workers record content types in mixed vocabulary. Build the garbage list by enumerating rows that match explicit criteria and printing them, never by counting one literal marker you assumed the workers used.
+5. Join findings to the manifest by filename after the runs. Verify row counts against the batch lists before claiming coverage: a worker's summary is a self-report.
+
 ## Diagram and wireframe transcription
 
 When analyzing photographed whiteboard wireframes or rough sketches:

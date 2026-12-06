@@ -8,7 +8,7 @@ Run both with `python` (same on every OS; `python3` on Linux/macOS if `python` i
 
 ## Inventory
 
-`ast.walk` every tracked `.py` (skip vendored, backups, reference trees); a docstring is `body[0]` of a Module, ClassDef, FunctionDef or AsyncFunctionDef when it is an `Expr(Constant(str))`. Record file, line, end line, kind, owner, line count and whether it is the only statement in its body. Measure size buckets first: the multi-line ones usually hold about 90 percent of the lines.
+`ast.walk` every tracked `.py` (skip vendored, backups, reference trees); a docstring is `body[0]` of a Module, ClassDef, FunctionDef or AsyncFunctionDef when it is an `Expr(Constant(str))`. Record file, line, end line, kind, owner, line count and whether it is the only statement in its body. Measure size buckets first: the multi-line ones usually hold about 90 percent of the lines. In a diff-scoped pass a docstring is in scope when its whole line span intersects an added line from `git diff -U0`, not only its first line; a hunk that edits the middle of an older docstring otherwise slips through and the stale text stays. A docstring whose claim a later change made false (a caller set that widened, a branch that moved) is deleted, not trimmed, unless every callers' grep still supports the shorter line.
 
 ## Decision per docstring
 

@@ -31,7 +31,9 @@ Redirect large `transcript` or `calls` output to a scratch file outside the repo
 
 Skip this step only for pure activity recall with no named target ("what did I do this week"), where session history and live state are the whole answer.
 6. Verify against live state. A transcript is history, not current truth. Take the PRs, branches, and commits that the mining and the sweep surfaced and check them with `git` and `gh`. When the answer hinges on what an agent actually did (the tools it ran, files it read, errors it hit), run `calls --session <id>` (rows carry `id`, `ts` and `parent`; a forked or resumed session replays older calls, so dedupe by `id`) or read the full transcript, not just the user prompts.
-7. Write the brief to the contract below. Group by thread. Stay on the named topic.
+   - Reversal-style repos without PR flow keep their record in tracking notes, job dirs, and git-log dates. Run `git log --format='%h %ad %s' --date=short` first and read the newest entries; prefer them over the repo guide's "analysis state" section, which drifts — the guide can still name a months-old build as newest.
+7. When a CDN or version feed serves the tracked binary, probe it before writing the brief. Build the real URL by substituting every template variable from the fetch script itself (`${PRODUCT_ID}`-style placeholders left unsubstituted, or a controller root path, 403/000 and read as lost access — the fully substituted URL answers); use `curl -I -w '%{http_code} etag=%header{etag}'` so the etag lands without downloading the blob. An etag newer than the fed `.last-*` stamp is itself a report finding: a fresher upstream build that no tracking note can show yet. Check for a scheduled monitoring job before promising automatic alerts.
+8. Write the brief to the contract below. Group by thread. Stay on the named topic.
 
 ## Output contract
 

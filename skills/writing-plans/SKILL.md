@@ -9,6 +9,10 @@ Save to `docs/plans/YYYY-MM-DD-<feature-name>.md` unless the user named another 
 
 Stay read-only until the plan is written. Independent subsystems get separate plans.
 
+**Check the brief's premises first.** A pasted brief or another model's reply can name editions, categories, files, or standards that do not exist. Before mapping tasks, grade each factual claim against a primary source (the owning project's own page, the repo at its upstream tip) and put a `claim | verdict | source` table at the top of the plan. Drop or re-scope any task built on a false claim, and tag secondary-only facts `[secondary]`. Grade a reviewer's critique of the plan the same way, against the repo and a throwaway repro, before applying it: apply the true points and say which were wrong.
+
+**Save the plan in the repo that owns the work.** If the target path is a symlink or a gitignored link into another repo, resolve it (`readlink -f`, `git rev-parse --show-toplevel` there) and run `git fetch` plus `git status -sb` in that repo first: a detached or behind checkout hides newer upstream work the plan must start from. Put the plan under that repo's `docs/plans/`.
+
 **Order.** Draw the dependency graph first. Implement bottom-up so later tasks only use things that already exist.
 
 **Slice vertically.** One task is one working path (schema + API + UI for that path), not "all of the database, then all of the API." A restructure that makes the change easy is task 1. A wide refactor (one mechanical change that breaks many call sites at once) cannot land as one slice: add the new form beside the old, migrate callers in batches that each stay green, then delete the old form.
@@ -31,7 +35,9 @@ Each task:
 - **Acceptance criteria:** observable bullets, each checked on the running system
 - **Dependencies:** earlier task numbers, or none
 - **Interfaces:** names and signatures it uses from earlier tasks and exposes to later ones, exact
-- **Steps:** the actual code or command, ending with the end-to-end run of the real path and the expected result of each step
+- **Steps:** the actual code or command, ending with the end-to-end run of the real path and the expected result of each step. When an acceptance check runs a script, write its exact command line (arguments, exit codes) in the plan. A check that spans two files (a packet against a ledger) cannot work until the signature says which file each argument names.
+
+When a task adds a validator or gate, its acceptance lists one input per rule that must make it exit non-zero, taken from real data with one field mutated. A gate with only a passing case proves nothing, and a format-only gate passes fabricated content: if the gate guards evidence, quotes, or counts, make it compare them with the source.
 
 Split a task that touches two subsystems, needs more than one session, or has an "and" in the title.
 

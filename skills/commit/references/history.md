@@ -20,6 +20,8 @@ When the user finds the local commits too many:
 3. Paths the user owns (their dirty files, generated binaries, unrelated untracked probes) go in a `left` group that is never staged; before each commit assert the staged name list contains none of them.
 4. Diff the new tip against the backup for the paths you committed.
 
+When "squash the local commits" is asked, count first (`git rev-list --left-right --count origin/main...HEAD`). If `HEAD` equals `origin/main` and the work is all uncommitted, there is nothing to squash: stage the explicit path list and make one commit, then say so.
+
 ## Squash before push
 
 When the user asks to squash and push ("don't spam commits"), finish with the fewest commits that each name one outcome: ONE when the work is a single outcome, two only when new tooling is truly separable. Never one commit per step.
