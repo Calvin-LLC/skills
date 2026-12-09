@@ -11,7 +11,7 @@ Never open a PR so you can babysit it. Babysit starts when the user asks, normal
 
 Ordinary work ships as commits on `main` per the **commit** skill. Asked to babysit, get it green, or push it and make sure it is live, with no PR, run the after-push watch to completion. It has no mode declaration.
 
-0. Work uncommitted or unpushed: commit it per the **commit** skill and push `main` first. A failing pre-push hook is fixed, never bypassed.
+0. Work uncommitted or unpushed: commit it per the **commit** skill and push `main` first, approved per its Push section. A failing pre-push hook is fixed, never bypassed.
 1. Take the pushed SHA. No `.github/workflows/` means nothing to watch: say so and stop.
 2. `gh run list --commit <sha> --json databaseId,status,conclusion,name,url`. An empty list is GitHub lag, not no CI; ask again. Follow each run with `gh run watch <id> --exit-status` (async `bash`, `timeout: 0`). A run queued unusually long means the runner is down: report it; restart or cancel only with the operator's say-so.
 3. On failure, `gh run view <id> --log-failed` and classify. On a direct push to `main`, an infrastructure flake earns one `gh run rerun <id> --failed`; an identical second failure is not flake. A failure from the pushed diff is fixed on `main`, proven locally, pushed, and watched on the new SHA.

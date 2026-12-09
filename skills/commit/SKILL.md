@@ -54,7 +54,9 @@ An explicit order for one simple commit of the whole tree overrides the split: m
 
 ## Push
 
-**Hard rule: never push without the user's explicit approval for that specific push.** No exceptions: features, fixes, reverts and force-pushes all wait. Commit locally, show what is ready (commits and diff), ask, and push only after a clear yes. Instructions like "merge it", "keep it", "remove it" or "revert it" are not approval to push. Nothing gets pushed while a plan is still under discussion, and nothing gets pushed before the project's real tests and the feature path pass locally. Force-pushes and other irreversible writes also pause for the user's go-ahead (the Pause section of `AGENTS.md`, where the repo has one).
+**Hard rule: push only work the user approved for pushing.** The user approves by asking for the push ("push it", "push and babysit", "make sure it's live") or by a yes to your question. One approval covers every fast-forward push of that work until it is done, follow-up fixes included, in this session and in any subagent whose brief quotes the user's words. The user invoking the **babysit** skill is such an approval for the branch it watches. Ask first for a force-push or other rewrite of pushed history, a push of different work, and a push that grew past what was approved. "Commit it", "merge it", "keep it", "remove it" and "revert it" are not approval to push. With no approval, commit locally, show what is ready (commits and diff), and ask. Nothing gets pushed while a plan is still under discussion, or before the project's real tests and the feature path pass locally. Other irreversible writes pause the same way (the Pause section of `AGENTS.md`, where the repo has one).
+
+In OMP a stream rule cancels a push that does not carry the approval. Put the user's words in front: `PUSH_APPROVED="push it" git push origin main`. A subagent quotes them from its brief. Never write the marker for a push the user did not approve.
 
 Before any push, read `.github/workflows/*.yml` (or the equivalent) for a trigger on the target branch. If a push deploys, publishes, or runs against production:
 

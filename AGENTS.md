@@ -60,7 +60,7 @@ Hooks are enabled per checkout by `git config core.hooksPath scripts/hooks`, whi
 | The arch-export hand-off does not gate on retention settings; a reviewer refusal is not a leak. | judgment (skill text) |
 | architect auto-loads only for a change to types, signatures or module boundaries. | judgment (description) |
 | Operator prompts, briefs, alias maps and reviewer replies never enter a tracked file. Fixtures are synthetic. | judgment (`.arch/` is gitignored) |
-| Push only when the operator asks for that push. | In OMP: `rules/no-unapproved-push.md` interrupts every push command once so the agent confirms the approval, proven by `scripts/check_rules.py`. Elsewhere judgment (commit skill) |
+| Push only work the operator approved for pushing; one approval covers that piece of work. | In OMP: `rules/no-unapproved-push.md` cancels a push command that lacks the `PUSH_APPROVED=` marker, proven by `scripts/check_rules.py`. Whether the marker is truthful is judgment (commit skill). Elsewhere judgment (commit skill) |
 | A commit is one subject line with no body, unless the operator asks for a body. | In OMP: `rules/single-line-commit.md` interrupts a second `-m`, a message file or a multi-line message, proven by `scripts/check_rules.py`. `scripts/skill_eval.py` (`check_commit_rules`, when run). Elsewhere judgment (commit skill) |
 | A commit stages explicit paths, never the whole tree. | In OMP: `rules/no-root-git-add.md`, proven by `scripts/check_rules.py`. Elsewhere judgment (commit skill) |
 | Comment rules live in the `no-comments` skill; `SOUL.md` and other skills point to it. | judgment |

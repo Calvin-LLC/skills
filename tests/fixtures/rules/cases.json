@@ -2,8 +2,17 @@
   "no-unapproved-push": [
     {"source": "tool", "tool": "bash", "snippet": "git push origin main", "trigger": true},
     {"source": "tool", "tool": "bash", "snippet": "{\"command\":\"cd repo && git  push --force\"}", "trigger": true},
+    {"source": "tool", "tool": "bash", "snippet": "git -C C:/repos/site push origin main", "trigger": true},
+    {"source": "tool", "tool": "bash", "snippet": "{\"command\":\"git -C \\\"C:/my repos/site\\\" push origin main\"}", "trigger": true},
+    {"source": "tool", "tool": "bash", "snippet": "git -c http.sslVerify=true --no-pager push", "trigger": true},
+    {"source": "tool", "tool": "bash", "snippet": "PUSH_APPROVED= git push origin main", "trigger": true},
+    {"source": "tool", "tool": "bash", "snippet": "PUSH_APPROVED=\"push it\" git push origin main; git push origin other", "trigger": true},
+    {"source": "tool", "tool": "bash", "snippet": "PUSH_APPROVED=\"push it\" git push origin main", "trigger": false},
+    {"source": "tool", "tool": "bash", "snippet": "{\"command\":\"cd repo && PUSH_APPROVED=\\\"push and babysit\\\" git -C sub push origin integrate:main 2>&1 | tail -2\",\"i\":\"Pushing approved work\"}", "trigger": false},
+    {"source": "tool", "tool": "bash", "snippet": "PUSH_APPROVED='yes, push it' GIT_SSH_COMMAND=\"ssh -o BatchMode=yes\" git push -q origin main", "trigger": false},
     {"source": "tool", "tool": "bash", "snippet": "git log --oneline", "trigger": false},
     {"source": "tool", "tool": "bash", "snippet": "git pushd", "trigger": false},
+    {"source": "tool", "tool": "bash", "snippet": "git stash push -m wip", "trigger": false},
     {"source": "text", "snippet": "Say the word and I will run git push.", "trigger": false}
   ],
   "single-line-commit": [
