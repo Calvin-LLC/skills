@@ -84,7 +84,7 @@ Adapted from [cursor/plugins/pstack](https://github.com/cursor/plugins/tree/main
 
 | Skill | Description |
 |---|---|
-| `plain` | Restate the last message in plain language, with no jargon or codenames. |
+| `plain` | Two directions between everyday words and expert words. `/plain` restates the last message in plain language, with no jargon or codenames. `/reframe` teaches the expert words for what you are building, each explained plainly, then rewrites your description with them. |
 | `architect` | Sketch types, signatures, and module boundaries before code, then implement against the agreed sketch. With no change named yet, it first ranks what to restructure from a git-history scan of the most-changed files and the files that change together. |
 | `blast-radius` | Find what a change could break outside the diff, and prove the one fact that makes it safe by running real code. |
 | `benchmark-checklist` | Vet a benchmark's method, limits, repeatability, and error margins before reporting a speedup or regression. |
