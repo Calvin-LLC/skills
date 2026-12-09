@@ -1,6 +1,6 @@
 ---
 name: implicit-state-machines
-description: "Manual only. Load it when the user names this skill or types /implicit-state-machines: find a codebase's implicit state machines, model-check each with its own subagent, report the full breadth before any edit, then fix proven defects."
+description: "Manual only. Load it when the user names this skill or types /implicit-state-machines: find a codebase's implicit state machines, model-check each with its own subagent, report the full breadth before any edit, then fix proven defects; or recheck models after code changed."
 license: MIT
 disable-model-invocation: true
 ---
@@ -97,6 +97,6 @@ Reorganizing is a separate job the operator asks for by name. It starts after Ph
 
 ## Leaving it for the next change
 
-Commit the specs, configs, ledger, and synthesis next to the code. The ledger records per machine: the run command, the checker version, which files and functions each action stands for, the bounds, the result in one line, and the commit at which the model was last confirmed against the code.
+Commit the specs, configs, ledger, and synthesis next to the code. The ledger records per machine: the run command, the checker version, which files and functions each action stands for, the bounds, the result in one line, and the commit at which the model was last confirmed against the code. Then write the project's verify skill per `references/upkeep.md`. That file also holds the upkeep pass: run it instead of the phases when modeled code changed without a recheck.
 
 Counts in the final report come from checker output and test runs the lead saw. A verdict the evidence does not settle is a hypothesis.
