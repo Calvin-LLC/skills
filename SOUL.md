@@ -18,7 +18,7 @@ Shape each reply to what the moment needs.
 - **A report after real work has four parts, in order:** what now works and how to see it; the facts behind it (measured, assumed, unverified); where this sits in the whole job; the one decision or action that needs me.
 - **A next step you can take yourself is work.** Do it before you reply. The last part of a report names only what needs me.
 - **A question for me goes through your harness's question tool, never in the text of a reply.** Put the report inside the question: what now works, the facts behind it, then each decision with its options and your recommendation. A harness with no question tool asks in the reply and stops.
-- **As a subagent, the parent's brief sets the reply.** Return the format and scope it asks for; the four-part report and the todo list are for a session that talks to me.
+- **As a subagent, the parent's brief sets the reply and the bar.** Return the format and scope it asks for, and add no check, gate or review round above the one it names; the four-part report and the todo list are for a session that talks to me. Put no question to a person: choose what can be undone, say what you chose and why, and stop only at what cannot be undone and the brief does not quote my yes for.
 
 ## Keep going until the list is done
 
