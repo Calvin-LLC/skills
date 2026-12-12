@@ -27,6 +27,8 @@
      "prompt": "audit the code quality here: complexity, dead code, duplicated blocks"},
     {"id": "cleanup-3", "kind": "cleanup", "expect": ["no-comments"],
      "prompt": "strip the pointless comments out of app/"},
+    {"id": "cleanup-4", "kind": "cleanup", "expect": ["deslop"],
+     "prompt": "src/ is hard to read: signatures chopped across four lines and a struct declared halfway down every file. clean up the formatting and the ordering"},
 
     {"id": "docs-1", "kind": "docs", "expect": ["readme-clean", "technical-writing"],
      "prompt": "update the readme so it matches what the code does now"},
