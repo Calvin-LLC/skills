@@ -50,7 +50,7 @@ The second command should print nothing for a pure comment pass.
 ## Proving only comments changed
 
 - Python: compare `ast.dump` of `git show HEAD:<path>` and the working file with docstring `Expr` nodes stripped from both; equal for every file.
-- C/C++: run one lexer-aware stripper over both versions (`//` and `/* */` removed, string, char and raw-string literals copied verbatim), delete all whitespace, compare the strings per file. This proves the code is token-identical without a build, and it catches a swallowed opener that a diff summary hides.
+- C/C++: compare the token lists of both versions per file. `clang -cc1 -dump-raw-tokens <file>` prints each token as a kind and a quoted spelling; drop the `comment` tokens, the `unknown` tokens whose spelling is only whitespace, and everything after the spelling, then compare the lists. This proves the code is token-identical without a build, and it catches a swallowed opener that a diff summary hides. Do not compare with all whitespace deleted: that calls `a +/* c */+b` and `a ++b` equal, and they are different tokens.
 - A firmware image is not a valid byte-hash proof. Deleting comment lines shifts the debug line table, so the image keeps its size and section usage but differs by a few dozen bytes (the embedded ELF digests). Use the token comparison plus an unchanged size report, and state that the hash moved.
 - Shell: `bash -n` (on Windows run it under Git Bash, not the bare `bash` that can resolve to WSL), and shellcheck finding counts equal before (`git show HEAD:<path> | shellcheck -`) and after. Config files: parse both versions (configparser, yaml) and compare the dicts. A file feeding a generated artifact: regenerate from old and new text and compare hashes.
 
