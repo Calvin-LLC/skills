@@ -691,6 +691,23 @@ class MeasureCase(unittest.TestCase):
         self.assertEqual(sorted(os.path.basename(path) for path in data["unreferenced_files"]), ["app.py", "style.css"])
         self.assertIn("excluded as generated or minified 1: ./static/app.min.js", lines)
 
+    def test_a_reader_that_stops_early_still_gets_the_json(self):
+        source = "".join("def wide_%d(a, b, c, d, e):\n    return a\n\n\n" % index for index in range(3000))
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "wide.py"), "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(source)
+            p = subprocess.Popen([sys.executable, SCRIPT, ".", "--top", "5000", "--json", "out.json"], cwd=tmp,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+            first = p.stdout.readline()
+            p.stdout.close()
+            errors = p.stderr.read()
+            p.stderr.close()
+            code = p.wait(timeout=60)
+            with open(os.path.join(tmp, "out.json"), encoding="utf-8") as handle:
+                data = json.load(handle)
+        self.assertEqual((first.strip(), code, errors), ("files 1 (python 1), width 120", 0, ""))
+        self.assertEqual(len(data["functions"]), 3000)
+
     def test_no_source_files_is_not_a_measurement(self):
         code, lines, data = self.run_on({"docs/readme.txt": "nothing to parse\n"})
         self.assertEqual(code, 2, lines)

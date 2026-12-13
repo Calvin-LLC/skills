@@ -247,13 +247,21 @@ class Report:
             print('%s %d%s' % (rule, len(by_rule[rule]), self.split(by_rule[rule])))
             self.offenders(by_rule[rule])
 
-    def references(self):
-        names, files = self.tree.unreferenced_names(), self.tree.unreferenced_files()
+    def references(self, names, files):
         print('unreferenced names %d%s' % (len(names), self.split(names)))
         self.offenders(names)
         print('unreferenced files %d' % len(files))
         self.offenders(files)
-        return names, files
+
+    def show(self, units, names, files):
+        try:
+            self.header()
+            self.functions(units)
+            self.findings()
+            self.references(names, files)
+            sys.stdout.flush()
+        except OSError:
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
 
     def dump(self, target, units, names, files):
         scans = self.tree.scans
@@ -290,12 +298,10 @@ def main():
         sys.exit(2)
     report = Report(tree, args)
     units = [unit for scan in tree.scans for unit in scan.units]
-    report.header()
-    report.functions(units)
-    report.findings()
-    names, files = report.references()
+    names, files = tree.unreferenced_names(), tree.unreferenced_files()
     if args.json:
         report.dump(args.json, units, names, files)
+    report.show(units, names, files)
 
 
 if __name__ == '__main__':
