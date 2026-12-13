@@ -4,27 +4,16 @@ These are the skills I've made or picked up as I've gotten more familiar with LL
 
 They work with most harnesses. I've tested them on Pi, OMP, Claude Code, Muse Code, and Prime Agent, and on Antigravity CLI on Windows, and they also support Codex. Built on the [Open Agent Skills](https://agentskills.io) standard.
 
-## Install
+## How to use
 
-### OMP
-
-To download:
+Install with the command for your harness:
 
 ```bash
+# OMP, to download
 omp plugin install github:Calvin-LLC/skills
-```
-
-To update:
-
-```bash
+# OMP, to update
 omp plugin upgrade @calvin-llc/skills
-```
 
-Heads up: the plugin also turns on my stream rules. OMP will interrupt the agent on things like a `git push` you haven't approved or a commit message with a body. [docs/install.md](docs/install.md) lists them and says how to switch one off.
-
-### Other harnesses
-
-```bash
 # Claude Code, Pi, and any other agent the skills CLI detects
 npx -y skills add Calvin-LLC/skills -g -y
 
@@ -35,14 +24,11 @@ muse skills import --from claude
 # enable a skill (one skill per call):
 muse skills enable <skill-name> --scope user
 
-# Codex, Antigravity CLI, and Prime Agent: clone this repo and run the installer.
-# It sets up every harness above too, except OMP's skills, which come from the plugin.
+# Codex, Antigravity CLI and Prime Agent, from a clone of this repo. Replaces existing files without asking.
 sh install.sh        # Windows: powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-The installer replaces files without asking, so back up your own copies first. [docs/install.md](docs/install.md) says what it writes for each harness.
-
-## Use
+Then call a skill by name:
 
 | Harness | Invocation |
 |---|---|
