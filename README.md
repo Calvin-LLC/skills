@@ -2,7 +2,7 @@
 
 These are the skills I've made or picked up as I've gotten more familiar with LLMs and agentic development, all tuned with [skillopt](https://github.com/microsoft/SkillOpt). I pieced them together to fit my own workflow and standards.
 
-I write them for OMP first. They follow the [Open Agent Skills](https://agentskills.io) standard and also load in Pi, Claude Code, Muse Code, Prime Agent, Antigravity CLI, and Codex.
+They work with most harnesses. I've tested them on Pi, OMP, Claude Code, Muse Code, and Prime Agent, and on Antigravity CLI on Windows, and they also support Codex. Built on the [Open Agent Skills](https://agentskills.io) standard.
 
 ## Install
 
@@ -50,10 +50,6 @@ The installer replaces files without asking, so back up your own copies first. [
 | OMP, Pi, Prime Agent | `/skill:<skill>` |
 | Codex | `$<skill>` |
 
-Or describe the task, and the agent loads the skill whose description fits.
-
-I've tested them on Pi, OMP, Claude Code, Muse Code, and Prime Agent, and on Antigravity CLI on Windows. They also support Codex. Shell helper scripts come in both a POSIX and a Windows form.
-
 ## Included skills
 
 The repository holds 41 skills.
@@ -64,7 +60,7 @@ The repository holds 41 skills.
 |---|---|
 | `harden` | Report-only audit of a whole repository: security (OWASP Top 10:2025, plus the OWASP LLM and agentic Top 10 when the repository uses them), supply chain, reliability, and tests. Every finding quotes the code with a file:line citation. Built upon [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill). |
 | `wcag` | Web accessibility audit (WCAG 2.2 A/AA). Runs nine checks on the rendered page in five browser passes and reports violations with selectors, snippets, and recommended fixes. Inspired by Derek Featherstone's course, with initial work credited to [ECC's accessibility skill](https://github.com/affaan-m/ECC/blob/main/skills/accessibility/SKILL.md). |
-| `deslop` | Code hygiene audit for C, C++, PHP, JavaScript, TypeScript, Python, and Go. One script measures complexity, nesting, length, parameters, and file layout the same way in all of them, code that runs at file scope included. It fails a repo on CCN of 15 or more, exact duplicates, dead code, unused dependencies, lint findings, and formatter drift, and lists the rest for review. Needs Python and the tree-sitter wheels. The script prints the `pip install` command when one is missing. |
+| `deslop` | Code hygiene audit for C, C++, PHP, JavaScript, TypeScript, Python, and Go against numeric ceilings and the repo's own format standard. One script measures all of them the same way, code that runs at file scope included. It fails a repo on CCN of 15 or more, exact duplicate clusters, dead code, unused or undeclared dependencies, lint findings, TypeScript `any` and `@ts-ignore`, files its own formatter would change, and the repo's own coverage gate when it has one. It lists for review cognitive complexity over 15, nesting depth of 4 or more, 5 or more parameters, files of 500 lines or more, functions over 200 lines, near-miss clones, silent error handlers, type escapes in the other languages, suppression comments, calls and signatures wrapped earlier than the line width needs, and imports, constants, and types scattered between functions. Where the languages differ (line width, braces, which type escapes fail, the formatter baseline for a repo that has none), it follows each ecosystem's own default. Needs Python and the tree-sitter wheels. The script prints the `pip install` command when one is missing. |
 | `implicit-state-machines` | Manual only. Finds the state machines a codebase already has, models each one in TLA+ with its own subagent, and model-checks it with `everystate`. It reports every finding before any edit, then fixes only the defects a failing test reproduces in the real code. It leaves a project skill the next agent runs to recheck a change, and has an upkeep pass for models the code has moved away from. Needs Node, for `npm install -g everystate`. |
 | `gemini-vision` | Send a UI screenshot, mockup, diagram, or wireframe to a vision model for a review of layout, hierarchy, readability, and visual bugs. Despite the name it works with any vision model behind an OpenAI-compatible endpoint: OpenAI, Gemini, a gateway, or a local model. Ships `wcag.mjs`, which computes the contrast ratio of a hex color pair. |
 | `reference-mining` | Check whether a reference project already solves a problem, or mine one for mechanisms when improving a target repository. The reference is evidence, and the skill never copies its code. |
@@ -124,7 +120,7 @@ Vendored from [oaustegard/claude-skills](https://github.com/oaustegard/claude-sk
 
 ### Orca workspaces and workers
 
-Vendored unchanged from [stablyai/orca](https://github.com/stablyai/orca) (MIT, bundled skills). Both are stubs that load the matching guide from the installed `orca` CLI, so they need Orca. See `skills/orca-cli/VENDORED.md`.
+Vendored unchanged from [stablyai/orca](https://github.com/stablyai/orca) (MIT; bundled skills). Both are stubs that load the matching guide from the installed `orca` CLI, so they need Orca. See `skills/orca-cli/VENDORED.md`.
 
 | Skill | Description |
 |---|---|
@@ -140,17 +136,3 @@ Adapted from [pbakaus/impeccable](https://github.com/pbakaus/impeccable) by Paul
 | Skill | Description |
 |---|---|
 | `impeccable` | Design, critique, and audit web and native UI: layout hierarchy, typography, color, motion, UX copy, accessibility, responsive behavior, and design systems. |
-
-## Editing a skill
-
-Run `python scripts/check.py` after you change a skill. It runs every `scripts/check_*.py`, and the pre-commit hook and CI run the same command. `AGENTS.md` lists each rule and what enforces it. One check only warns: a `SKILL.md` over 8,000 bytes.
-
-`python scripts/skill_eval.py` tests what `check.py` cannot: what a model does with the skills. It replays fixed prompts through OMP and spends model usage, so run it by hand after you change a description or `SOUL.md`.
-
-To make each commit on `main` update your installed copy, see [From a checkout](docs/install.md#from-a-checkout).
-
-## License
-
-MIT © Calvin-LLC. See `LICENSE`.
-
-Bundled work keeps its upstream license. `impeccable` is Apache 2.0, with the license text in `skills/impeccable/LICENSE` and upstream's notices in `skills/impeccable/NOTICE.md`. The axe-core rule engine in `skills/wcag/scripts/vendor/` is MPL-2.0. `declauding` and the two Orca skills are MIT.
