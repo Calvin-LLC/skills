@@ -6,13 +6,37 @@ They work with most harnesses. I've tested them on Pi, OMP, Claude Code, Muse Co
 
 ## Install
 
+### OMP
+
+1. Install the plugin.
+
+   ```bash
+   omp plugin install github:Calvin-LLC/skills
+   ```
+
+2. Check that `omp plugin list` shows `@calvin-llc/skills`.
+3. Start a new session. Type `/skill:<skill>`, or describe the task and OMP loads the skill whose description fits. A skill whose description starts "Manual only." loads only when you type its name.
+
+That is the whole install. The plugin is a copy of this repository's `main`. It stays at the commit you installed until you run `omp plugin upgrade @calvin-llc/skills`.
+
+The plugin brings the skills and the stream rules in `rules/`. The rules interrupt the agent on a push without approval, a commit with a body, `git add` of the whole tree, a throwaway file name, a new code comment, and an em dash in a reply. To turn a rule off, add its name to the `ttsr.disabledRules` setting.
+
+The plugin does not bring `SOUL.md`, my working rules for every session and subagent. The installer adds it. The installer replaces a `~/.omp/agent/RULES.md` that already exists, so back yours up first. Then clone this repository and run the installer:
+
+```bash
+git clone https://github.com/Calvin-LLC/skills
+cd skills
+sh install.sh        # Windows: powershell -ExecutionPolicy Bypass -File install.ps1
+omp config set skills.enableAgentsUser false
+```
+
+The installer links every skill into `~/.agents/skills`, a folder that OMP also reads. The last command turns that folder off in OMP, along with any other skill you keep there. Without it, OMP lists a skill twice when the plugin and the installed copy are at different commits.
+
+### Other harnesses
+
 ```bash
 # Claude Code, Pi, and any other agent the skills CLI detects
 npx -y skills add Calvin-LLC/skills -g -y
-
-# OMP (skills come from the plugin; run the upgrade after each push to this repository)
-omp plugin install github:Calvin-LLC/skills
-omp plugin upgrade @calvin-llc/skills
 
 # Muse Code (install as plugin or import from Claude)
 muse plugins install .
@@ -21,8 +45,8 @@ muse skills import --from claude
 # enable a skill (one skill per call):
 muse skills enable <skill-name> --scope user
 
-# Codex, Antigravity CLI and Prime Agent, plus every harness above except OMP's skills (the script is in this repo)
-sh install.sh        # Windows: powershell -File install.ps1
+# Codex, Antigravity CLI and Prime Agent. The script also sets up every harness above, except that OMP's skills come from the plugin (the script is in this repo)
+sh install.sh        # Windows: powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
 `install.sh` and `install.ps1` clone this repository to `~/.agents/calvin-skills`, or update the copy there with `git pull --ff-only`. They link every skill into `~/.agents/skills`, and into `~/.claude/skills`, `~/.config/muse/skills`, and `~/.codex/skills` for each of those harnesses that is installed, which means its config folder (`~/.claude`, `~/.config/muse`, `~/.codex`) already exists. Install a harness later and run the script again. Pi and Prime Agent read `~/.agents/skills` and OMP gets its skills from the plugin, so the scripts remove the links an earlier version made in `~/.pi/agent/skills` and `~/.omp/agent/skills`. Antigravity CLI counts as installed when `~/.gemini/config` exists. It gets no links, because on Windows it does not load a skill through a junction, the kind of link `install.ps1` makes. The scripts add the installed copy's `skills` folder to `~/.gemini/config/skills.json` and keep every entry already in that file. When the `muse` CLI is on `PATH`, they also enable every skill in Muse Code. A skill marked `disable-model-invocation: true` stays loadable there; its description starts "Manual only." so the model loads it only when you name it. `install.sh` honors `CLAUDE_CONFIG_DIR`, `MUSE_CONFIG_DIR`, and `CODEX_HOME`. `install.ps1` uses the default paths.
@@ -30,7 +54,7 @@ sh install.sh        # Windows: powershell -File install.ps1
 The installer replaces files without asking. Back up your own copies first.
 
 - Both scripts link this repository's `SOUL.md` into each installed harness under the name that harness loads: `~/.omp/agent/RULES.md` (OMP reads it in main sessions and subagents), `~/.config/muse/AGENTS.md` (Muse Code), `~/.gemini/config/AGENTS.md` (Antigravity CLI), and `SOUL.md` in `~/.pi/agent` and `~/.agents`. A file already at one of those paths is replaced.
-- Both scripts link every `rules/*.md` into `~/.omp/agent/rules/` and `~/.gemini/config/rules/`. In OMP these are stream rules that interrupt a push without approval, a commit with a body, `git add` of the whole tree, a throwaway file name, a new code comment, and an em dash in a reply. Antigravity CLI loads each one as an always-on rule (`trigger: always_on`). A rule removed from this repository loses its link on the next install.
+- Both scripts link every `rules/*.md` into `~/.omp/agent/rules/` and `~/.gemini/config/rules/`. In OMP these are the stream rules that the OMP section lists, and OMP uses the linked copy in place of the plugin's. Antigravity CLI loads each one as an always-on rule (`trigger: always_on`). A rule removed from this repository loses its link on the next install.
 - Prime Agent counts as installed when `~/.prime/agent` exists. It has no rules folder, so both scripts write `~/.prime/agent/AGENTS.md` on every install: `SOUL.md`, then each rule's text under a `## <rule name>` heading. The file is replaced, never edited.
 - Both scripts delete any folder that has a skill's name in the skill directories before they link the new one. A Muse Code folder that Muse manages is updated through `muse skills update` and `muse skills install`, never deleted.
 - A skill removed from this repository leaves every harness on the next install: both scripts delete its link, and ask Muse Code to uninstall the copy it made from this repository. Antigravity CLI reads the installed copy's `skills` folder, so the skill leaves it when that copy updates.
@@ -55,7 +79,7 @@ The repository holds 41 skills.
 |---|---|
 | `harden` | Report-only audit of a whole repository: security (OWASP Top 10:2025, plus the OWASP LLM and agentic Top 10 when the repository uses them), supply chain, reliability, and tests. Every finding quotes the code with a file:line citation. Built upon [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill). |
 | `wcag` | Web accessibility audit (WCAG 2.2 A/AA). Runs nine checks on the rendered page in five browser passes and reports violations with selectors, snippets, and recommended fixes. Inspired by Derek Featherstone's course, with initial work credited to [ECC's accessibility skill](https://github.com/affaan-m/ECC/blob/main/skills/accessibility/SKILL.md). |
-| `deslop` | Code hygiene audit for C, C++, PHP, JavaScript, TypeScript, Python, and Go against numeric ceilings and the repo's own format standard. One script measures all of them the same way, code that runs at file scope included. It fails a repo on CCN of 15 or more, exact duplicate clusters, dead code, unused or undeclared dependencies, lint findings, TypeScript `any` and `@ts-ignore`, files its own formatter would change, and the repo's own coverage gate when it has one. It lists for review cognitive complexity over 15, nesting depth of 4 or more, 5 or more parameters, files of 500 lines or more, functions over 200 lines, near-miss clones, silent error handlers, type escapes in the other languages, suppression comments, calls and signatures wrapped earlier than the line width needs, and imports, constants, and types scattered between functions. Where the languages differ (line width, braces, which type escapes fail, the formatter baseline for a repo that has none), it follows each ecosystem's own default. |
+| `deslop` | Code hygiene audit for C, C++, PHP, JavaScript, TypeScript, Python, and Go against numeric ceilings and the repo's own format standard. One script measures all of them the same way, code that runs at file scope included. It fails a repo on CCN of 15 or more, exact duplicate clusters, dead code, unused or undeclared dependencies, lint findings, TypeScript `any` and `@ts-ignore`, files its own formatter would change, and the repo's own coverage gate when it has one. It lists for review cognitive complexity over 15, nesting depth of 4 or more, 5 or more parameters, files of 500 lines or more, functions over 200 lines, near-miss clones, silent error handlers, type escapes in the other languages, suppression comments, calls and signatures wrapped earlier than the line width needs, and imports, constants, and types scattered between functions. Where the languages differ (line width, braces, which type escapes fail, the formatter baseline for a repo that has none), it follows each ecosystem's own default. Needs Python and the tree-sitter wheels. The script prints the `pip install` command when one is missing. |
 | `implicit-state-machines` | Manual only. Finds the state machines a codebase already has, models each one in TLA+ with its own subagent, and model-checks it with `everystate`. It reports every finding before any edit, then fixes only the defects a failing test reproduces in the real code. It leaves a project skill the next agent runs to recheck a change, and has an upkeep pass for models the code has moved away from. Needs Node, for `npm install -g everystate`. |
 | `gemini-vision` | Send a UI screenshot, mockup, diagram, or wireframe to a vision model for a review of layout, hierarchy, readability, and visual bugs. Despite the name it works with any vision model behind an OpenAI-compatible endpoint: OpenAI, Gemini, a gateway, or a local model. Ships `wcag.mjs`, which computes the contrast ratio of a hex color pair. |
 | `reference-mining` | Check whether a reference project already solves a problem, or mine one for mechanisms when improving a target repository. The reference is evidence, and the skill never copies its code. |
