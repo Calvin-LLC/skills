@@ -10,13 +10,14 @@ from languages import (BOOL_OPS, CALLS, ESCAPES, FAMILY, HEADERS, KINDS, LABELLE
 FILE_SCOPE = '<file scope>'
 TAB = 4
 SUPPRESSION = re.compile(
-    r'NOLINT|cppcheck-suppress|eslint-disable|@ts-(?:ignore|expect-error|nocheck)|biome-ignore|\bnoqa\b'
+    r'NOLINT|cppcheck-suppress|eslint-disable|@ts-expect-error|biome-ignore|\bnoqa\b'
     r'|type:\s*ignore|pyright:\s*ignore|pylint:\s*disable|mypy:\s*ignore|ruff:\s*(?:ignore|disable|file-ignore)'
     r'|//\s*nolint|lint:(?:file-)?ignore|\bnosec\b|@phpstan-ignore|@psalm-suppress|phpcs:(?:ignore|disable)'
     r'|@SuppressWarnings|@codingStandardsIgnore|clang-format off|prettier-ignore|fmt:\s*(?:off|skip)|@formatter:off'
     r'|jshint\s+(?:ignore|-W|\w+:\s*false)|NOSONAR|nosemgrep|noinspection'
     r'|(?:istanbul|c8) ignore|pragma:\s*no cover|@codeCoverageIgnore')
 PRAGMA = re.compile(r'pragma\s+(?:warning\s*\(\s*(?:disable|suppress)|(?:GCC|clang)\s+diagnostic\s+ignored)')
+TYPE_SWITCH = re.compile(r'@ts-(?:ignore|nocheck)')
 SUPPRESS_CALL = re.compile(r'(?:contextlib\.)?suppress\(')
 UNDEF = re.compile(rb'\s*#\s*undef\s+(\w+)')
 LAYOUT_RULES = ('import-after-function', 'import-in-function', 'wildcard-import', 'constant-after-function',
@@ -153,7 +154,9 @@ class Scan:
     def visit(self, node, ctx):
         kind = node.type
         if kind in self.kinds['comment']:
-            if SUPPRESSION.search(text(node)):
+            if self.family == 'js' and TYPE_SWITCH.search(text(node)):
+                self.find(node, 'type-escape')
+            elif SUPPRESSION.search(text(node)):
                 self.find(node, 'suppression')
         elif not node.child_count:
             if not node.is_missing:
@@ -315,8 +318,11 @@ class Scan:
             self.find(node, 'suppression')
         elif kind == 'cast_expression' and self.lang == 'cpp' and text(field(node, 'type')) != 'void':
             self.find(node, 'type-escape')
-        elif kind == 'using_declaration' and self.header and contains(node, {'namespace'}):
-            self.find(node, 'wildcard-import')
+        elif kind == 'using_declaration' and contains(node, {'namespace'}):
+            if self.header:
+                self.find(node, 'wildcard-import')
+            if local and not text(node).rstrip(' ;').endswith('literals'):
+                self.find(node, 'import-in-function')
         elif kind == 'preproc_include' and local:
             self.find(node, 'import-in-function')
 

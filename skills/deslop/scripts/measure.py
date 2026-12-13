@@ -7,7 +7,7 @@ import subprocess
 import sys
 from collections import Counter
 
-from languages import EXTENSIONS, GRAMMARS
+from languages import EXTENSIONS, FAMILY, GRAMMARS
 from scan import FILE_SCOPE, LAYOUT_RULES, RULES, Scan
 
 try:
@@ -18,6 +18,8 @@ except ImportError:
 INSTALL = ('python -m pip install tree-sitter tree-sitter-c tree-sitter-cpp tree-sitter-go tree-sitter-javascript '
            'tree-sitter-php tree-sitter-python tree-sitter-typescript')
 BUILD_LISTED = {'.c', '.cc', '.cpp', '.cxx', '.go'}
+CPP_ONLY = {'.cc', '.cpp', '.cxx', '.hh', '.hpp', '.hxx'}
+WIDTHS = {'c': 120, 'go': 120, 'js': 80, 'php': 120, 'python': 88}
 ASSETS = {'.css', '.scss', '.less', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.ico', '.ttf', '.otf',
           '.woff', '.woff2', '.eot'}
 SKIPPED_DIRS = {'.git', '.venv', '__pycache__', 'bower_components', 'build', 'dist', 'external', 'node_modules',
@@ -88,6 +90,33 @@ def churn(paths):
     return Counter(name.strip() for name in names if name.strip()), root
 
 
+def widths(values):
+    table = dict(WIDTHS)
+    for value in values:
+        name, _, number = value.rpartition('=')
+        if not number.isdigit() or (name and name not in table):
+            return None
+        table.update(dict.fromkeys([name] if name else table, int(number)))
+    return table
+
+
+def read_source(path, capped):
+    try:
+        if capped and os.path.getsize(path) > MAX_TEXT:
+            return b'\0'
+        with open(path, 'rb') as handle:
+            data = handle.read()
+    except OSError:
+        return None
+    return data.decode('utf-16', 'replace').encode('utf-8') if data[:2] in (b'\xff\xfe', b'\xfe\xff') else data
+
+
+def generated(name, data):
+    if '.min.' in os.path.basename(name) or GENERATED.search(data[:1024]):
+        return True
+    return any(len(row) > MAX_LINE for row in data.split(b'\n'))
+
+
 def path_tokens(data):
     found = Counter()
     for token in PATH_TOKEN.findall(data):
@@ -108,37 +137,30 @@ class Tree:
         self.assets = []
         self.words = Counter()
         self.tokens = Counter()
-        for path in walk_files(args.paths):
-            name = shown(path)
-            if not any(fragment in name for fragment in args.exclude):
-                self.add(path, name)
+        paths = [path for path in walk_files(args.paths)
+                 if not any(fragment in shown(path) for fragment in args.exclude)]
+        self.plain_c = not any(os.path.splitext(path)[1].lower() in CPP_ONLY for path in paths)
+        for path in paths:
+            self.add(path, shown(path))
 
     def add(self, path, name):
         ext = os.path.splitext(path)[1].lower()
-        lang = EXTENSIONS.get(ext)
-        try:
-            if lang is None and os.path.getsize(path) > MAX_TEXT:
-                data = b'\0'
-            else:
-                with open(path, 'rb') as handle:
-                    data = handle.read()
-        except OSError:
+        lang = 'c' if ext == '.h' and self.plain_c else EXTENSIONS.get(ext)
+        data = read_source(path, lang is None)
+        if data is None:
             return
-        if data[:2] in (b'\xff\xfe', b'\xfe\xff'):
-            data = data.decode('utf-16', 'replace').encode('utf-8')
         if b'\0' not in data[:8192]:
             self.words.update(WORD.findall(data))
             self.tokens.update(path_tokens(data))
         if lang is None:
             if ext in ASSETS:
                 self.assets.append(name)
-        elif '.min.' in os.path.basename(name) or GENERATED.search(data[:1024]) \
-                or any(len(row) > MAX_LINE for row in data.split(b'\n')):
+        elif generated(name, data):
             self.excluded.append(name)
         elif self.parser(lang) is None:
             self.missing[GRAMMARS[lang][0].replace('_', '-')] += 1
         else:
-            self.scans.append(Scan(name, lang, data, self.parser(lang), self.args.width))
+            self.scans.append(Scan(name, lang, data, self.parser(lang), self.args.width[FAMILY[lang]]))
 
     def parser(self, lang):
         if lang not in self.parsers:
@@ -208,8 +230,9 @@ class Report:
     def header(self):
         tree, scans = self.tree, self.tree.scans
         langs = Counter(scan.lang for scan in scans)
-        print('files %d (%s), width %d' % (len(scans), ', '.join('%s %d' % pair for pair in sorted(langs.items())),
-                                           tree.args.width))
+        used = sorted({(scan.family, scan.width) for scan in scans})
+        print('files %d (%s), width %s' % (len(scans), ', '.join('%s %d' % pair for pair in sorted(langs.items())),
+                                           ', '.join('%s %d' % pair for pair in used)))
         broken = [scan.path for scan in scans if scan.root.has_error]
         print('parse errors %d files%s' % (len(broken), ': ' + ', '.join(broken[:self.top]) if broken else ''))
         print('excluded as generated or minified %d%s' % (
@@ -283,10 +306,15 @@ def main():
     ap = argparse.ArgumentParser(description='Measure C, C++, PHP, JavaScript, TypeScript, Python and Go source.')
     ap.add_argument('paths', nargs='+', help='first-party files or directories')
     ap.add_argument('--exclude', action='append', default=[], help='skip paths that contain this text; repeatable')
-    ap.add_argument('--width', type=int, default=120, help='line width of the repo standard (default 120)')
+    ap.add_argument('--width', action='append', default=[], metavar='N or LANG=N',
+                    help='line width of the repo standard: one number for every language, or c=N, go=N, js=N, php=N, '
+                         'python=N; repeatable (defaults: c 120, go 120, js 80, php 120, python 88)')
     ap.add_argument('--top', type=int, default=5, help='offenders listed per metric (default 5)')
     ap.add_argument('--json', help='also write every function and finding to this file')
     args = ap.parse_args()
+    args.width = widths(args.width)
+    if args.width is None:
+        ap.error('--width takes a number, or one of c=, go=, js=, php=, python= with a number')
     if Parser is None:
         print('ERROR tree-sitter is not installed; run: ' + INSTALL)
         sys.exit(2)

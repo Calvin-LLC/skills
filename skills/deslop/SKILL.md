@@ -6,7 +6,7 @@ license: MIT
 
 # Deslop
 
-Quantitative hygiene audit for C, C++, PHP, JavaScript, TypeScript, Python, and Go, measured the same way in each. Default is audit and report; change code only when the user asks.
+Quantitative hygiene audit for C, C++, PHP, JavaScript, TypeScript, Python, and Go, measured the same way in each. `references/languages.md` holds what differs by language. Default is audit and report; change code only when the user asks.
 
 ## Ceilings and metrics
 
@@ -23,11 +23,13 @@ Quantitative hygiene audit for C, C++, PHP, JavaScript, TypeScript, Python, and 
 | **Dead code** | 0 unused functions, exports, and files | FAIL | Exported or private dead paths |
 | **Dependencies** | 0 declared but unused, 0 imported but undeclared | FAIL | Manifest and imports that disagree |
 | **Silent error handlers** | 0 empty handlers, 0 discarded errors | REVIEW | Failures dropped unreported |
-| **Checker escapes** | 0 type escapes, 0 suppression comments | REVIEW | Opt-outs from the type system or a checking tool |
+| **Type escapes** | 0 | FAIL in TypeScript or under the repo's own strict setting; else REVIEW | The untyped type or an unchecked cast |
+| **Suppressions** | 0 comments that switch a checker off | REVIEW | Findings hidden, not fixed |
+| **Lint findings** | 0 under the repo's linter config, or the language's zero-config checker | FAIL | "no standard" where neither exists |
 | **Formatter drift** | 0 files the formatter would change under the repo's own config | FAIL | "no standard" when the repo has no formatter config |
 | **Line wrapping** | 0 early wraps, 0 lines over the repo's width | REVIEW | A signature or call split across lines that fits on one |
 | **File layout** | 0 declarations outside their section | REVIEW | Imports, constants, and types scattered between functions |
-| **Dense control flow** | 0 nested conditional operators, 0 unbraced bodies on their own line | REVIEW | Branches a reader can miss |
+| **Dense control flow** | 0 nested conditional operators, 0 unbraced bodies on their own line | REVIEW | Branches a reader can miss; braces by language |
 | **Test coverage** | The repo's own coverage gate when it defines one; otherwise N/A | FAIL | Paths the gate covers |
 
 Code that runs at file scope (a PHP page, a script body) is one function named `<file scope>` and meets the same ceilings.
@@ -51,7 +53,7 @@ Needs a shell: run the measurement yourself. Never delegate it to a read-only su
 ## Format and layout
 
 - **The repo's standard wins.** Measure against its formatter config and its coding-standard doc, and pass its line width to the script. Never move a repo that has a width or style to another one.
-- **No formatter config:** report "no standard" and propose the baseline in `references/languages.md`: the language's formatter at width 120. Write the config only when the user asks. `gofmt` has no config, so Go drift is always measured.
+- **No formatter config:** report "no standard" and propose the language's baseline and width from `references/languages.md`. Write the config only when the user asks. `gofmt` has no config, so Go drift is always measured.
 - **Formatters keep early wraps:** `gofmt` and PHP-CS-Fixer never rejoin lines and the others keep some, so take that count from the script.
 - **One order per file:** imports, constants, types, then functions. Declarations of one kind sit together. File-scope code never sits between two functions.
 - **What bends the order:** a declaration follows what it depends on; a type's methods and constructor stay with it; a constant or type only one function uses may sit inside that function. Each rule per language: `references/languages.md`.
@@ -72,9 +74,8 @@ Needs a shell: run the measurement yourself. Never delegate it to a read-only su
 
 ## Tools
 
-- **Every row a parser can measure:** `python <skill folder>/scripts/measure.py <first-party paths> --width <the repo's line width>`. It prints each count over its ceiling with offenders ordered by commits, the ten longest functions, a count per rule in `references/languages.md`, and the names and files nothing else mentions. `--json <file>` writes every function and finding; `--top <n>` lists more; `--exclude <text>` skips paths. Exit code 2 means "not measured". Files under `parse errors` are approximate.
-- **Duplicates:** `jscpd` (`npx jscpd`), limited to the repo's languages with `--format`, `--min-lines`/`--min-tokens` stated in the report. Run it twice with `--reporters json`: plain for the exact clusters, then with `--ignore-identifiers --ignore-literals --max-gap-lines 3 --similarity`, where every clone whose `kind` is not `exact` is a near-miss.
-- **Dead code, dependencies, formatter drift:** one command per language in `references/languages.md`. Where a prerequisite is missing (no manifest, no entry points), report that tool "not measured" and the script's unreferenced names and files as candidates.
+- **Every row a parser can measure:** `python <skill folder>/scripts/measure.py <first-party paths>`, with `--width` when the repo sets a line width. It prints each count over its ceiling with offenders ordered by commits, the ten longest functions, a count per rule split by language, and the names and files nothing else mentions. `--json <file>` writes every function and finding; `--top <n>` lists more; `--exclude <text>` skips paths. Exit code 2 means "not measured". Files under `parse errors` are approximate.
+- **Duplicates, dead code, dependencies, lint findings, formatter drift:** `references/languages.md` has the command for each language. Where a prerequisite is missing (no manifest, no entry points), report that tool "not measured" and the script's unreferenced names and files as candidates.
 
 A tool that is missing, or that fails to run, gives "not measured" for its metrics, with the install command in the report. Never replace it with a hand count or an estimate presented as a measurement.
 

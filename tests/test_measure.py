@@ -454,6 +454,8 @@ std::uint32_t width(span_info s) { return s.end - s.begin; }
 std::uint32_t app::ticks(std::uint32_t ms) {
     struct local_only { int v; };
     using std::swap;
+    using namespace std::chrono_literals;
+    using local_alias = unsigned;
     return width({0, ms}) / per_tick;
 }
 
@@ -505,6 +507,8 @@ def load(value: Any):
 """,
     "habits.ts": """// @ts-ignore
 export const pick = (value: any) => value;
+// @ts-expect-error legacy shape
+export const other: number = pick('x');
 """,
     "habits.php": """<?php
 function load(mixed $value) {
@@ -639,6 +643,7 @@ class MeasureCase(unittest.TestCase):
             "scattered.cpp:12 type-after-function",
             "scattered.cpp:16 constant-after-function",
             "scattered.cpp:18 extra-anonymous-namespace",
+            "scattered.cpp:23 import-in-function",
             "scattered.cpp:33 constant-after-function",
             "scattered.cpp:37 type-after-function",
             "scattered.h:4 wildcard-import",
@@ -647,7 +652,7 @@ class MeasureCase(unittest.TestCase):
             "scattered.c:4 constant-after-function",
             "scattered.c:6 import-in-function",
         ]))
-        self.assertIn("layout 30", lines)
+        self.assertIn("layout 31", lines)
 
     def test_ordered_files_and_language_idioms_count_zero(self):
         code, lines, data = self.run_on(dict(ORDERED, **{"gen/scattered.py": SCATTERED["scattered.py"]}),
@@ -667,11 +672,11 @@ class MeasureCase(unittest.TestCase):
             "habits.php:5 silent-handler", "habits.php:7 discarded-error", "habits.go:7 silent-handler",
             "habits.go:9 discarded-error", "habits.cpp:5 silent-handler"]))
         self.assertEqual(self.findings(data, ("suppression",)), sorted([
-            "habits.py:21 suppression", "habits.js:5 suppression", "habits.js:6 suppression", "habits.ts:1 suppression",
+            "habits.py:21 suppression", "habits.js:5 suppression", "habits.js:6 suppression", "habits.ts:3 suppression",
             "habits.php:7 suppression", "habits.go:9 suppression", "habits.cpp:1 suppression",
             "habits.cpp:7 suppression"]))
         self.assertEqual(self.findings(data, ("type-escape",)), sorted([
-            "habits.py:13 type-escape", "habits.ts:2 type-escape", "habits.php:2 type-escape",
+            "habits.py:13 type-escape", "habits.ts:1 type-escape", "habits.ts:2 type-escape", "habits.php:2 type-escape",
             "habits.go:5 type-escape", "habits.cpp:7 type-escape"]))
         self.assertIn("handlers 6, broad 3", lines)
 
@@ -682,6 +687,19 @@ class MeasureCase(unittest.TestCase):
         self.assertEqual(self.findings(data, ("wide-line",)),
                          ["habits.py:10 wide-line", "habits.py:21 wide-line", "habits.py:3 wide-line"])
 
+    def test_each_language_measures_against_its_own_width(self):
+        files = {"wide.js": "const text = '%s';\n" % ("x" * 75), "wide.py": "TEXT = '%s'\n" % ("x" * 85),
+                 "wide.php": "<?php\n$text = '%s';\n" % ("x" * 85),
+                 "wide.go": "package main\n\nvar text = \"%s\"\n" % ("x" * 100)}
+        code, lines, data = self.run_on(files)
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(self.findings(data, ("wide-line",)), ["wide.js:1 wide-line", "wide.py:1 wide-line"])
+        self.assertIn("files 4 (go 1, javascript 1, php 1, python 1), width go 120, js 80, php 120, python 88", lines)
+        code, lines, data = self.run_on(files, "--width", "js=100", "--width", "php=80")
+        self.assertEqual(self.findings(data, ("wide-line",)), ["wide.php:2 wide-line", "wide.py:1 wide-line"])
+        code, lines, data = self.run_on(files, "--width", "ruby=100")
+        self.assertEqual(code, 2, lines)
+
     def test_names_and_files_nothing_mentions_are_listed(self):
         extra = {"node_modules/dep/index.js": "function dead() {}\n", "static/app.min.js": "function packed(){}\n"}
         code, lines, data = self.run_on(dict(REFERENCES, **extra))
@@ -690,6 +708,16 @@ class MeasureCase(unittest.TestCase):
                          [("lib.py", "unused_helper")])
         self.assertEqual(sorted(os.path.basename(path) for path in data["unreferenced_files"]), ["app.py", "style.css"])
         self.assertIn("excluded as generated or minified 1: ./static/app.min.js", lines)
+
+    def test_a_header_is_c_until_the_tree_holds_cpp(self):
+        files = {"api.h": "static inline int narrow(long v) { return (int)v; }\n",
+                 "api.c": "#include \"api.h\"\nint entry(void) { return narrow(1); }\n"}
+        code, lines, data = self.run_on(files)
+        self.assertEqual(code, 0, lines)
+        self.assertEqual((sorted(row["language"] for row in data["files"]), self.findings(data, ("type-escape",))),
+                         (["c", "c"], []))
+        code, lines, data = self.run_on(dict(files, **{"tool.cpp": "int tool() { return 1; }\n"}))
+        self.assertEqual(self.findings(data, ("type-escape",)), ["api.h:1 type-escape"])
 
     def test_a_reader_that_stops_early_still_gets_the_json(self):
         source = "".join("def wide_%d(a, b, c, d, e):\n    return a\n\n\n" % index for index in range(3000))
@@ -705,7 +733,7 @@ class MeasureCase(unittest.TestCase):
             code = p.wait(timeout=60)
             with open(os.path.join(tmp, "out.json"), encoding="utf-8") as handle:
                 data = json.load(handle)
-        self.assertEqual((first.strip(), code, errors), ("files 1 (python 1), width 120", 0, ""))
+        self.assertEqual((first.strip(), code, errors), ("files 1 (python 1), width python 88", 0, ""))
         self.assertEqual(len(data["functions"]), 3000)
 
     def test_no_source_files_is_not_a_measurement(self):
