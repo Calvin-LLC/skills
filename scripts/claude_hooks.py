@@ -65,6 +65,59 @@ def event_text(event):
     return "tool", "write" if name == "Write" else "edit", path, "\n".join([path] + additions), event.get("agent_type", "main")
 
 
+class Condition:
+    def __init__(self, pattern):
+        self.behind = None
+        try:
+            self.pattern = re.compile(pattern)
+        except re.error:
+            end = lookbehind_end(pattern)
+            if end is None:
+                raise
+            self.behind = re.compile(pattern[4:end])
+            self.pattern = re.compile(pattern[end + 1:])
+
+    def search(self, text):
+        if self.behind is None:
+            return self.pattern.search(text) is not None
+        pos = 0
+        while (match := self.pattern.search(text, pos)) is not None:
+            start = match.start()
+            if not any(self.behind.fullmatch(text, i, start) for i in range(start + 1)):
+                return True
+            pos = start + 1
+        return False
+
+
+def lookbehind_end(pattern):
+    if not pattern.startswith("(?<!"):
+        return None
+    depth = 1
+    in_class = False
+    i = 4
+    while i < len(pattern):
+        char = pattern[i]
+        if char == "\\":
+            i += 2
+            continue
+        if in_class:
+            in_class = char != "]"
+        elif char == "[":
+            in_class = True
+            if pattern[i + 1:i + 2] == "^":
+                i += 1
+            if pattern[i + 1:i + 2] == "]":
+                i += 1
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    return None
+
+
 def evaluate(event):
     source, tool, path, text, agent = event_text(event)
     hits = []
@@ -75,7 +128,7 @@ def evaluate(event):
         fields, body = split_rule(rule.read_text(encoding="utf-8"))
         if fields.get("astCondition"):
             raise ValueError("Claude hooks do not implement astCondition: " + rule.name)
-        conditions = [re.compile(pattern) for pattern in as_list(fields.get("condition"))]
+        conditions = [Condition(pattern) for pattern in as_list(fields.get("condition"))]
         if not conditions or not body:
             raise ValueError("Rule needs conditions and a body: " + rule.name)
         agents = as_list(fields.get("agents"))
