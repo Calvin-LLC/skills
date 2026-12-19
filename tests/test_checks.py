@@ -323,6 +323,37 @@ class OmpFirstTests(SkillsCheckCase):
         self.assertIn('other: disable-model-invocation is true, so the description must start "Manual only."', out)
         self.assertNotIn('folded:', out)
 
+    def test_unquoted_colon_space_in_frontmatter_fails(self):
+        self.add_skill('bad', '', 'Use for foo: bar workflows.')
+        code, out, _ = self.check('# Ref\n')
+        self.assertEqual(code, 1, out)
+        self.assertIn('bad/SKILL.md:3: unquoted ": " in frontmatter value for description', out)
+
+    def test_duplicate_frontmatter_key_fails(self):
+        self.add_skill('dup', 'description: Second copy.\n', 'First copy.')
+        code, out, _ = self.check('# Ref\n')
+        self.assertEqual(code, 1, out)
+        self.assertIn('dup/SKILL.md:4: duplicate frontmatter key: description', out)
+
+    def test_unquoted_yaml_indicator_start_fails(self):
+        self.add_skill('ind', '', '[bracketed] description.')
+        code, out, _ = self.check('# Ref\n')
+        self.assertEqual(code, 1, out)
+        self.assertIn("ind/SKILL.md:3: unquoted YAML indicator '[' at start of description", out)
+
+    def test_quoted_colon_and_indicator_pass(self):
+        self.add_skill('okq', '', '"[bracketed] Use for foo: bar workflows."')
+        code, out, _ = self.check('# Ref\n')
+        self.assertEqual(code, 0, out)
+
+    def test_bidirectional_and_invisible_characters_fail(self):
+        self.assertFails('# Ref\n\nHidden \u202e bidi control.\n',
+                         'demo/references/ref.md:3', 'bidirectional or invisible character U+202E')
+
+    def test_invisible_character_in_script_fails(self):
+        write(os.path.join(self.root, 'demo', 'scripts', 'helper.py'), 'x = "a\u200bb"\n')
+        self.assertFails('# Ref\n', 'demo/scripts/helper.py:1', 'U+200B')
+
 
 class TestsCheckTests(unittest.TestCase):
     def setUp(self):

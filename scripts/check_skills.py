@@ -47,9 +47,133 @@ SKILL_URI = re.compile(r'skill://([a-z0-9][a-z0-9-]*)((?:/[A-Za-z0-9_.-]+)*)')
 NAMED_SKILL = re.compile(r'\b[Tt]he \*\*([a-z0-9][a-z0-9-]*)\*\* skill\b')
 SENTENCE_END = re.compile(r'[.;:](?:\s|$)')
 OPTIONAL_SKILL = re.compile(r'\b(?:if|is) installed\b', re.I)
-FRONTMATTER = re.compile(r'---\r?\n(.*?)\r?\n---\r?\n', re.S)
+FRONTMATTER = re.compile(r'\A---\r?\n(.*?)\r?\n---\r?\n', re.S)
 HIDDEN = re.compile(r'^disable-model-invocation:\s*true\s*$', re.M)
 MANUAL = re.compile(r'^description:\s*(?:[>|]-?\s+)?["\']?Manual only\.', re.M)
+BAD_UNICODE = re.compile(r'[\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\U000e0000-\U000e007f]')
+YAML_KEY = re.compile(r'^( *)([A-Za-z0-9_.-]+)\s*:(.*)$')
+YAML_BLOCK_SCALAR = re.compile(r'^[|>][+-]?\d*$')
+YAML_BAD_START = set('[{*&!%@`,?')
+
+try:
+    import yaml as _yaml
+except ImportError:
+    _yaml = None
+
+
+def _yaml_parse_strict(front):
+    if _yaml is None:
+        return None
+    class _UniqueLoader(_yaml.SafeLoader):
+        pass
+    def _construct_mapping(loader, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            key = loader.construct_object(key_node, deep=deep)
+            if key in seen:
+                raise _yaml.constructor.ConstructorError(
+                    None, None, 'duplicate frontmatter key: %s' % key, key_node.start_mark
+                )
+            seen.add(key)
+        return loader.construct_mapping(node, deep=deep)
+    _UniqueLoader.add_constructor(_yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _construct_mapping)
+    return _yaml.load(front, Loader=_UniqueLoader)
+
+
+def validate_frontmatter(skill, text):
+    m = FRONTMATTER.match(text)
+    if not m:
+        return ['%s/SKILL.md: missing or unclosed YAML frontmatter block' % skill], ''
+    front = m.group(1)
+    errors = []
+    block_indent = None
+    scopes = []
+    for lineno, line in enumerate(front.splitlines(), 2):
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if line.startswith('\t') or '\t' in line[:len(line) - len(line.lstrip(' \t'))]:
+            errors.append('%s/SKILL.md:%d: tabs are not valid indentation in YAML frontmatter' % (skill, lineno))
+            continue
+        indent = len(line) - len(line.lstrip(' '))
+        if block_indent is not None:
+            if indent > block_indent:
+                continue
+            block_indent = None
+        if stripped.startswith('#'):
+            continue
+        if stripped.startswith('- '):
+            continue
+        km = YAML_KEY.match(line)
+        if not km:
+            if scopes and indent > scopes[-1][0]:
+                continue
+            errors.append('%s/SKILL.md:%d: malformed YAML frontmatter line' % (skill, lineno))
+            continue
+        key = km.group(2)
+        val = km.group(3).strip()
+        while scopes and scopes[-1][0] > indent:
+            scopes.pop()
+        if not scopes or scopes[-1][0] < indent:
+            scopes.append((indent, set()))
+        if key in scopes[-1][1]:
+            errors.append('%s/SKILL.md:%d: duplicate frontmatter key: %s' % (skill, lineno, key))
+        else:
+            scopes[-1][1].add(key)
+        if not val:
+            continue
+        if YAML_BLOCK_SCALAR.match(val):
+            block_indent = indent
+            continue
+        if val[0] == '"':
+            if len(val) < 2 or val[-1] != '"' or (len(val) >= 2 and val[-2] == '\\' and not val.endswith('\\\\"')):
+                errors.append('%s/SKILL.md:%d: unterminated double-quoted value for %s' % (skill, lineno, key))
+            continue
+        if val[0] == "'":
+            if len(val) < 2 or val[-1] != "'":
+                errors.append('%s/SKILL.md:%d: unterminated single-quoted value for %s' % (skill, lineno, key))
+            continue
+        if val[0] in YAML_BAD_START:
+            errors.append('%s/SKILL.md:%d: unquoted YAML indicator %r at start of %s; quote the value' % (skill, lineno, val[0], key))
+        if ': ' in val or val.endswith(':'):
+            errors.append('%s/SKILL.md:%d: unquoted ": " in frontmatter value for %s; quote the value' % (skill, lineno, key))
+    if _yaml is not None and not errors:
+        try:
+            data = _yaml_parse_strict(front)
+        except Exception as exc:
+            first_line = str(exc).splitlines()[0]
+            errors.append('%s/SKILL.md: invalid YAML frontmatter: %s' % (skill, first_line))
+        else:
+            if not isinstance(data, dict):
+                errors.append('%s/SKILL.md: YAML frontmatter must be a mapping' % skill)
+            else:
+                for req in ('name', 'description'):
+                    if not isinstance(data.get(req), str) or not data[req].strip():
+                        errors.append('%s/SKILL.md: frontmatter %s must be a non-empty string' % (skill, req))
+    return errors, front
+
+
+def check_bad_unicode(base, root):
+    found = []
+    for dirpath, _, files in os.walk(base):
+        for fn in sorted(files):
+            full = os.path.join(dirpath, fn)
+            try:
+                raw = open(full, 'rb').read()
+            except OSError:
+                continue
+            if b'\x00' in raw:
+                continue
+            try:
+                text = raw.decode('utf-8')
+            except UnicodeDecodeError:
+                continue
+            rel = os.path.relpath(full, root).replace('\\', '/')
+            for n, line in enumerate(text.splitlines(), 1):
+                m = BAD_UNICODE.search(line)
+                if m:
+                    found.append('%s:%d: bidirectional or invisible character U+%04X (write it as an escape)' % (rel, n, ord(m.group(0))))
+    return found
 
 
 def outline(path):
@@ -142,8 +266,9 @@ def check(skill, root, names):
     if not os.path.isfile(path):
         return ['%s: no SKILL.md' % skill], warnings
     text = open(path, encoding='utf-8').read()
-    m = re.match(r'---\r?\n(.*?)\r?\n---\r?\n', text, re.S)
-    front = m.group(1) if m else ''
+    fm_errors, front = validate_frontmatter(skill, text)
+    errors += fm_errors
+    errors += check_bad_unicode(base, root)
     name = re.search(r'^name:\s*(\S+)', front, re.M)
     if not name or name.group(1).strip('"\'') != skill:
         errors.append('%s: frontmatter name must equal the directory name' % skill)
