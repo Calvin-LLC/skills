@@ -7,7 +7,6 @@
 | `init` | Build | Capture durable product context in PRODUCT.md | [reference/init.md](init.md) |
 | `document` | Build | Generate DESIGN.md from existing project code | [reference/document.md](document.md) |
 | `extract [target]` | Build | Pull reusable tokens and components into design system | [reference/extract.md](extract.md) |
-| `foundations [id]` | Build | Roadmap of product foundations every shipped project needs; fix one item by id | [reference/foundations.md](foundations.md) |
 | `critique [target]` | Evaluate | UX design review with heuristic scoring | [reference/critique.md](critique.md) |
 | `audit [target]` | Evaluate | Technical quality checks (a11y, perf, responsive) | [reference/audit.md](audit.md) · native: [reference/audit.native.md](audit.native.md) |
 | `polish [target]` | Refine | Final quality pass before shipping | [reference/polish.md](polish.md) |

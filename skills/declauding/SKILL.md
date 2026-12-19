@@ -1,6 +1,6 @@
 ---
 name: declauding
-description: Manual only. Run it when the user invokes this skill by name, on a draft that already exists; for prose in general the unslop skill loads instead. Typical asks are "de-claude", "de-slop", "humanize this", "this reads like AI", "make it sound human", or a voice, tone or register edit. It rewrites model-written constructions (staged reveals, verdict headers, aphoristic closers, "it's not X, it's Y", em-dash drama, forced triads, flat-certainty adverbs, noun stacks, dropped 'that') into plain technical prose and checks the rewrite kept the draft's claims. On an HTML page, artifact or slide deck it also budgets the visual clichés of model-built pages (gradients, glass cards, pulsing dots, fake logos). Not for fiction, poetry, code or quoted text; for adversarial review, use challenging.
+description: Manual only. Run it when the user invokes this skill by name, on a draft that already exists; for prose in general the unslop skill loads instead. Typical asks are "de-claude", "de-slop", "humanize this", "this reads like AI", "make it sound human", or a voice, tone or register edit. It rewrites model-written constructions (staged reveals, verdict headers, aphoristic closers, "it's not X, it's Y", forced triads) into plain technical prose, checks the rewrite kept the draft's claims, and on a report by whoever did the work checks it argues the finding instead of retelling the work. On an HTML page, artifact or slide deck it also budgets the visual clichés of model-built pages (gradients, glass cards, fake logos). Not for fiction, poetry, code or quoted text; for adversarial review, use challenging.
 disable-model-invocation: true
 ---
 
@@ -50,6 +50,11 @@ Opinions and stance count as voice rather than fact. Keeping the author's
 judgment is required (see Overcorrection); adding a factual claim they did not
 make is a defect even when the result reads more human.
 
+A limit is a claim too. "I have not tested this", added for modesty when the
+author said nothing about testing, is invented. So is a change in certainty:
+"might fail" does not become "fails", and a predicted number does not become a
+measured one.
+
 ## The generative test
 
 Most entries in `references/register.md` (the staging, flat-certainty and
@@ -59,19 +64,22 @@ a finding arrive, instead of stating the finding.
 Apply one test to each sentence: is it saying the thing, or performing having
 had the thought? Rewrite the second kind so that it says the thing.
 
-The register has five families. Read the one the draft needs first.
+The register has five families. Read the one the draft needs first. Entries
+are numbered in the order they joined the register, so a family can span
+ranges that are not adjacent.
 
 | Entries | Family | Mechanism |
 |---|---|---|
 | 1–23, 37–42 | Staging | The sentence performs a finding arriving: reveals, verdict headers, aphoristic closers, welded epigrams |
-| 24–36 | Encyclopedic and chatbot | Nothing is staged; the writing runs on defaults: copula avoidance, participle tails, forced triads, chatbot residue |
-| 43–47 | Flat certainty | This skill's own output. An adverb, compound or absolute negative stands in for evidence: `plainly`, `quietly`, `refusal`, `re-derived`, `byte-identical`, `nothing` |
-| 48–52 | Confiding essayist | Staging aimed at the reader's trust: announced honesty, stranded auxiliaries, obituary headlines. From Simon Willison's [llm-cliche-highlighter](https://github.com/simonw/tools/blob/main/llm-cliche-highlighter.html), updated 2026-08-27 |
-| 53–56 | Compressed syntax | Nothing is staged; a claim is packed into fewer words than a reader can parse: noun stacks, verbed nouns, dropped *that*, a subject waiting behind a list for its verb. The fix makes the sentence longer. From [arXiv 2610.29162](https://arxiv.org/abs/2610.29162) |
+| 24–36, 59–61 | Encyclopedic and chatbot | Nothing is staged; the writing runs on defaults: copula avoidance, participle tails, forced triads, chatbot residue, brochure copy, build-and-test detail in a user's document, a consequence tacked on with ", which means". 59 and 60 from [write-for-humans](https://tangled.org/apex.atproto.ceo/write-for-humans-skill); 61 from Tauber's [Model Register](https://jtauber.github.io/model-register/) |
+| 43–47 | Flat certainty | What a draft tends to become once its staging is removed. An adverb, compound or absolute negative stands in for evidence: `plainly`, `quietly`, `refusal`, `re-derived`, `byte-identical`, `nothing` |
+| 48–52 | Confiding essayist | Staging aimed at the reader's trust: announced honesty, stranded auxiliaries, obituary headlines. From Simon Willison's [llm-cliche-highlighter](https://github.com/simonw/tools/blob/main/llm-cliche-highlighter.html) as of 2026-08-27 |
+| 53–58 | Compressed syntax | Nothing is staged; a claim is packed into fewer words than a reader can parse: noun stacks, verbed nouns, dropped *that*, a subject waiting behind a list for its verb, an arrow for a verb, a coined term never introduced. The fix makes the sentence longer. From [arXiv 2610.29162](https://arxiv.org/abs/2610.29162); 57 and 58 from [write-for-humans](https://tangled.org/apex.atproto.ceo/write-for-humans-skill) |
 
 A clean pass tends to land in the flat-certainty register, which is also the
-fastest-growing cluster of GitHub pull request descriptions: 0.70% of early
-2025 and 39.5% of August 2026 (`references/corpus.md`). Its version of the test
+register of a cluster of GitHub pull request descriptions that grew from 0.70%
+of those written in early 2025 to 39.5% of those written in August 2026
+(`references/corpus.md`). Its version of the test
 asks whether a sentence states the finding or performs having settled it. Fix
 it by checking that each adverb, compound or negative has evidence behind it.
 Do not put the staging back.
@@ -79,7 +87,8 @@ Do not put the staging back.
 ## Model profiles
 
 When you know which model wrote the draft, read its file in
-`references/models/` before step 2. When you know which model you are, read your
+`references/models/` (the table below gives paths within that folder) before
+the mechanical scan in step 2. When you know which model you are, read your
 own file too. Each file has two sections: what to look for in that model's
 drafts, and what to check in your own rewrite when you are that model.
 
@@ -89,12 +98,12 @@ drafts, and what to check in your own rewrite when you are that model.
 | Opus 4.6, 4.8 | `models/opus-4.md` | Closers, em dashes, one metaphor reused across paragraphs |
 | Sonnet 4.6, 5 | `models/sonnet.md` | Em dashes and negation-first reversals |
 | Haiku 4.5 | `models/haiku.md` | The encyclopedic family; the linter catches most of it |
-| Sonnet 5.5, Haiku 5.5 | not yet profiled | Use the same tier's file as a prior and expect drift |
+| Sonnet 5.5, Haiku 5.5 | not yet profiled | Use the same tier's file as a prior and expect drift. Sonnet 5.5 writes ", which means" tails at the rate of the other Claude models (entry 61) |
 | Fable 5.1 | `models/fable.md` | Bolded list leads and takeaways |
 
-When Claude is cleaning its own draft, one file covers both sections; run step
+When you are cleaning your own draft, your file covers both sections; run step
 2b in a subagent or separate context. When the author is unknown or human, skip
-the profiles.
+the author's profile; your own file still applies to your rewrite.
 
 On any model's draft, check the opening for a contents-list standfirst (entry
 42): *here's what happened, and what we should have measured*.
@@ -109,8 +118,8 @@ quirks, or apply a register rule the sample contradicts.
 The sample wins over every rule here, including the em-dash density guard in
 entry 16. If the author uses em dashes at three per hundred words, that is their
 voice, and scrubbing the tell would make the text less like them and no more
-human. The same holds for their existing published work when it is available and
-the current draft is not.
+human. Without a sample, the author's published work serves the same purpose
+when it is available.
 
 ## Workflow
 
@@ -123,79 +132,102 @@ A sentence written to sound important is disproportionately likely to be wrong,
 because it was built for shape rather than for accuracy. Designations of the form
 *the X that answers the real question* frequently designate the wrong X, and the
 draft itself often contradicts them a paragraph later. Note contradictions now;
-they are the most valuable thing this pass produces.
+they are the most valuable thing this pass produces. Check two kinds of number
+while reading. A count must match what it labels: a table described as "six
+rows of one kind" where one of the six was a control of another kind. A number
+must say whether it was measured or predicted: a message reporting "~48 B" per
+chunk, where 48 bytes was the prediction and the measured size, over 19 runs,
+was 327 bytes.
 
 **1a. Find the point before fixing sentences.** Write, in one sentence of your
 own, the thing the draft wants the reader to come away knowing. If you cannot,
 or the draft spends most of its length on material that does not bear on that
 sentence, the problem is above the sentence level and the sentence pass will not
-fix it: every sentence can be locally fine while the piece says little, which is
-why readers of model drafts report reaching the end of a page and not knowing
-what it said. In that case, say so, get the point from the author when it is
+fix it: every sentence can be locally fine while the piece says little. In
+that case, say so, get the point from the author when it is
 theirs to supply, write that sentence first, and rebuild from it, keeping only
 the material that supports it. Rewriting from the point is cheaper than
-sentence-by-sentence repair on a draft like this, and is what editors of model
-prose report doing anyway. On a draft whose point is clear, this step takes one
-sentence and moves on. Hand the stated point to step 4a's reader as well: the
-newcomer read checks that a reader who does not share your context can find it.
+sentence-by-sentence repair on a draft like this. On a draft whose point is clear, this step takes one
+sentence and moves on. Name the reader in the same pass: who reads this, what
+they are trying to do, and what they already know. Detail that serves none of
+the three goes, however true it is (entry 60). When you run the newcomer read
+(step 4a, below), add the stated point after the read's prompt, so that the newcomer read also checks that a
+reader who does not share your context can find it. For a long argument, hand
+the text to a reader who has not seen it (a subagent, as in step 4a, whether or
+not 4a applies), have them draw the argument's outline from the prose alone,
+and compare it with the outline the author meant. A missing branch or a misplaced claim shows where the text
+reads well sentence by sentence and does not hold together as an argument.
 
-**2. Run the mechanical scan.**
+**1b. When the draft reports work its author did, check its order.** This is
+the most common case of the rebuild in step 1a. A results
+post, report or experiment PR written by the person or agent who did the work
+tends to follow the order of the work: requests, attempts, bugs, rounds, then the
+result, often in an appended update. Sentence passes do not touch that shape. Read
+`references/work-order.md`: it lists the tells with real specimens and gives the
+check, a prompt for a reader who did not do the work, which returns pass, edit or
+rewrite. An "edit" is cut in place until it describes the thing as it now stands.
+A "rewrite" is rebuilt from a findings brief (thesis, ranked findings, limits, in
+under about 1,000 words) by a context that never saw the draft, then fact-checked
+against the sources. Finish it before step 2: sentence work on a draft you will
+replace is wasted.
+
+**2. Run the mechanical scan** on the draft:
 
 ```
 python3 scripts/declaude_lint.py DRAFT.md
 python3 scripts/declaude_lint.py DRAFT.html               # HTML is flattened automatically
 python3 scripts/declaude_lint.py DRAFT.md --skip-quoted   # if the draft quotes bad prose
-python3 scripts/declaude_lint.py POST.md --statement-headers  # house style writes headers as findings (entry 7)
+python3 scripts/declaude_lint.py POST.md --statement-headers  # skip the verdict-header rule where house style writes headers as findings (entry 7)
 ```
 
 It flags greppable tells with line numbers and categories, plus four shapes that
 are not lexical: forced triads in both their comma-list and anaphora forms,
 one-line-paragraph beats, fragment runs, and constructions the document uses more
-than once. The `reuse` block is the cheapest signal it produces, because a
+than once. Outside code fences it also finds arrow chains, bold lines used as
+headings, layout trees and test-matrix tables, repeated words and mixed spelling. Its `number-heavy paragraphs` line counts paragraphs
+carrying four or more numbers, a cue for step 1b. The `reuse` block, which lists each construction the draft uses more than once, is the cheapest signal it produces, because a
 construction used twice is a habit and counting is free.
 
 The scan makes no judgments, so everything it flags still needs the
-sentence-level test. It finds roughly two thirds of what a careful pass finds.
-The third it misses takes the most effort to find by hand: staged paragraph
-shape, staged closers, dressed metaphor and every earned exception. Step 2b
-covers part of that third, and the rest is yours. A clean report is not evidence
-that the draft is clean. Expect a clean report on Opus 5 drafts, which stage heavily in
+sentence-level test. What it misses takes the most effort to find by hand:
+staged paragraph shape, staged closers, dressed metaphor and every earned
+exception. Step 2b covers part of that, and the rest is yours. A clean report is
+not evidence that the draft is clean. Expect a clean report on Opus 5 drafts, which stage heavily in
 shapes the scan cannot see.
 
 Use `--skip-quoted` on any draft that quotes bad prose as a specimen. Without it
-the scan reports the draft's own examples, and real passes have lost time to
-that.
+the scan reports the draft's own examples as tics.
 
 HTML input is flattened before scanning: `<h1>`–`<h6>` become headings so the
 header rules see them, and a `.subtitle`, `.eyebrow` or `.post-meta` element is
 treated as a heading too, because a reader takes a subtitle as a header. Force with `--html`, disable with `--no-html`. Reported line numbers
 refer to the flattened view.
 
-The `corpus-register` density line locates a register and does not identify an
-author. Above roughly 1.0 per 100 words the draft sits in the cluster's register,
+The `corpus-register` density line counts words from the flat-certainty
+vocabulary (entries 43 to 47) per 100 words of the draft. It locates a register
+and does not identify an author. Above roughly 1.0 per 100 words the draft sits in the flat-certainty register,
 and a person who chooses that register scores there too, so the line is a cue to
 read entries 43 to 47 and never a licence to cut `nothing` or `measured` on
 sight. `references/corpus.md` has the figures.
 
 Lint every string that reaches the reader, not only the body file. Page titles,
-subtitles and deck headers are prose, and a builder that takes them as CLI
-arguments rather than from the file will hide them from this scan.
+subtitles and deck headers are prose. When a build script takes them as
+command-line arguments, they are not in the file and this scan does not see
+them, so lint them separately.
 
-**2a. Optionally, rank the sentences.**
+**2a. Optionally, rank the sentences** with the embedding ranker:
 
 ```
 python3 scripts/declaude_rank.py DRAFT.md --top 15
 ```
 
 Sorts sentences by how staged they look, using a fitted direction in embedding
-space (the mean of `embed(was) - embed(now)` over the register's before/after
-pairs). It shortlists and decides nothing. On the one pass it was measured
-against it ranked all nine edited sentences at a median of 13 of 53, where the
-regex scan had found one of the nine. It cannot score documents. Needs torch and
-transformers; every other stage is standard library. `references/preservation.md`
-has the numbers.
+space: the mean of `embed(was) - embed(now)` over the register's before/after
+pairs, which the register labels *was* and *now*. It shortlists and decides nothing, and it cannot score whole
+documents. It needs torch and transformers; every other stage uses the standard
+library only. `references/preservation.md` has what it was measured on.
 
-**2b. Run the structural review.**
+**2b. Run the structural review** on the same draft:
 
 ```
 python3 scripts/declaude_review.py DRAFT.md
@@ -204,17 +236,17 @@ python3 scripts/declaude_review.py DRAFT.md
 This stage covers part of what the scan misses. It extracts the slots that regex
 cannot judge and sends only those to a model, along with the structural entries
 from `references/register.md`. The slots are every header, the opening sentence,
-each closing sentence and each isolated one-sentence paragraph. Sending slots
-instead of the whole document keeps the payload small enough to run on every
-draft. Use `--emit-prompt` where no API key is available, and `--slots` to see
-the extraction alone.
+each closing sentence and each isolated one-sentence paragraph. The script
+calls Gemini when `GEMINI_API_KEY` is set, and otherwise Claude when
+`ANTHROPIC_API_KEY` is. With neither key, or with `--emit-prompt`, it prints the prompt for an
+agent to answer instead. `--slots` prints the extraction alone.
 
 The scan and the review catch different things. The scan finds a verdict header
-(entry 7) deterministically and over-flags commas, including the ones that belong
-to a citation. The review reads a comma in context and finds the aphoristic closer, which
+(entry 7) deterministically, and its comma-in-a-header rule over-flags, including
+headers whose comma belongs to a citation. The review reads a comma in context and finds the aphoristic closer, which
 no regex reaches. Run both.
 
-Run stage 2 in a context that did not write the draft. A model reviewing its own
+Run step 2b in a context that did not write the draft. A model reviewing its own
 prose is the actor that chose the words. With `--emit-prompt`: if you did not
 write the draft, answer the prompt yourself; if you did, hand it to a subagent.
 If you wrote it and cannot spawn one, answer it anyway and say in your report
@@ -232,21 +264,61 @@ each shape carries a claim. Start with the family the draft needs: the author
 model's profile in `references/models/` names it; on a draft this skill or another model already
 cleaned, read 43 to 47 first; on a personal essay, a launch post, or anything
 addressed to the reader as a confidant, read 48 to 52 first; on a chat reply or a
-coding-session report, read 53 to 56 first.
+coding-session report, read 53 to 58 first; on a README, user doc or release
+note, read 57 to 60 first.
 
-**4. Structure pass.** Headers (are they labels or verdicts?), paragraph breaks
-(is an isolated line a real pivot or a drum roll?), fragment runs, rhetorical
-questions, and the closer (does the last paragraph paraphrase the subtext of
-what preceded it? delete it). On a README or other doc, check that it describes
-the thing as it is now. How a section or feature came to be, what an earlier
-version did and what was measured before a change belong in the changelog, or in
-the commit message when there is no changelog. Readers come to a README for the
-current snapshot and rarely open the history (entry 34). Two quieter forms of the
-same thing: a sentence or section announcing that the thing does what any reader
-would assume (a Tesseract page "using Tesseract's own layout", "its own word
-lists", "end to end"), which only reads as news to someone who knew an
-alternative was tried; and any mention of an approach that was tried and
-dropped. Delete both; history goes in the changelog or a Log section.
+**4. Structure pass.** Check the shape of the piece:
+- Headers: is each a label or a verdict?
+- Paragraph breaks: is an isolated line a real pivot or a drum roll? Look for
+  fragment runs and rhetorical questions too.
+- The closer: does the last paragraph paraphrase the subtext of what preceded
+  it? Delete it.
+- On a README or other doc, check that it describes the thing as it is now. Readers come to a README for
+  the current snapshot and rarely open the history (entry 34). How a section or
+  feature came to be, what an earlier version did and what was measured before a
+  change belong in the changelog. Where there is none, they go in the commit
+  message or in a section headed Log at the end of the document.
+- A sentence announcing that the thing does what any reader would assume (a
+  page for Tesseract, the OCR engine, "using Tesseract's own layout", "its own word lists", "end to
+  end"). It reads as news only to someone who knew an alternative was tried.
+  Delete it, and delete any mention of an approach that was tried and dropped.
+- How the thing was built and checked: test matrices, pass counts, verification
+  history and repository-layout trees belong to contributors (entry 60).
+- Tables and lists. Keep a table when readers look up one cell at a time, and
+  move a cell that carries a qualification or a cause into prose beside the
+  table. A bulleted list that restates the paragraph above it is a closer
+  (entry 12) in list form.
+- The title names the thing that was built, tested or described, then the
+  result. A title that states only the general lesson hides what the piece is
+  about (`references/work-order.md`).
+- Numbers in a report or post: one or two rounded numbers per claim in prose,
+  exact figures in a table or the linked write-up. The scan's `number-heavy
+  paragraphs` line counts paragraphs that carry four or more.
+- Spelling: one standard per document. The author's sample or the document's
+  existing spelling decides, and product, API and quoted names keep theirs.
+
+Then read for the connections between sentences, which no entry in the
+register flags because each sentence can be fine on its own:
+- Two true statements next to each other with the causal link missing. Write
+  the link ("so", "because", "even if"). Numbered steps and "then" give the
+  order without the reason.
+- A known exception in a flat sentence after the claim. Concede in the same
+  sentence, with "although" or "even if".
+- Several paragraphs that split one topic, with nothing announcing the split.
+  One sentence giving their shape lets the reader see a structure and not a
+  list. Start a new paragraph where the speaker or the claim changes.
+- "First... Second..." with no noun the items belong to. Name it.
+- A mechanism described by what it would do, with no word on what it has done
+  so far. Put the track record in the same paragraph.
+- A list of features in a text meant to make the reader care. One situation
+  where the thing matters does more.
+- A sentence that opens on new information. Starting with what the reader
+  already holds links it to the one before, though when the two conflict,
+  putting a real actor in the subject slot (entry 4) comes first.
+- In instructions a reader follows while working, such as a runbook, a sentence
+  past about 20 words; in a report, past about 25. It usually holds two ideas.
+  This is a check on the longest sentences, not a target for all of them (see
+  Overcorrection).
 
 **4a. Newcomer read, when the draft describes something that just changed.**
 Run this step on a README, doc, page or results section written or revised right
@@ -259,8 +331,9 @@ to a reader who saw that screen; the step a newcomer needs is *lock rotation in
 portrait, then choose your options below*. The same failure shows as a README
 that explains how a bug was fixed where the reader needs to know how the
 feature behaves, or as one section updated while another still describes the
-old behaviour. Words like *now* and *no longer* are rarely present, and
-automatic judges missed it (`references/fresh-eyes.md`). A reader who never
+old behaviour. Words like *now* and *no longer* are rarely present, and when a
+phrase list and models scoring each change were tested on real commits, neither caught it
+(`references/fresh-eyes.md`). A reader who never
 saw the old version catches it. You cannot be that reader for your own text, so
 hand the text to one:
 
@@ -269,24 +342,33 @@ python3 scripts/fresh_eyes.py packet README.md docs/setup.md
 ```
 
 Pass every reader-facing file the work touched. The script writes the packet, a
-single Markdown file holding those files' text as it stands (Markdown whole,
-visible text only for HTML), and prints its path and a prompt. Send the prompt
-verbatim to a subagent that has not seen this conversation; the subagent reads
-the packet from disk and lists what a newcomer would stumble on, section by
-section. Fix each point or say why it stands; the step is done when a read of
-the final text comes back with nothing you have not answered. Where no
+single Markdown file holding those files' text as it stands (all of each Markdown
+file and the visible text of each HTML file, down to any Log or Changelog
+heading), and
+prints its path and a prompt. Send the prompt
+verbatim to a subagent that has not seen this conversation; anything you add,
+such as step 1a's stated point, goes after it. The subagent reads the packet
+from disk and lists what a newcomer would stumble on, section by section. Fix
+each point or say why it stands; the step is done when a read of the final text
+comes back with nothing you have not answered. Where no
 subagent tool exists, read the packet yourself top to bottom, with nothing else
 open, list every phrase that leans on something the packet never says, and
 report that the read was not independent.
 
-When this skill is installed as a plugin, a Stop hook enforces the step: a turn
-that changed visible prose in a `.md` or `.html` file cannot end until a
-subagent has been sent that prompt after the last edit to those files. It skips
-changelogs, Log sections, generated pages and edits under 20 characters of
-prose, and logs each run to `~/.claude/fresh-eyes-log.jsonl`, which shows
-whether the hook runs in a given environment.
+Installed as a Claude Code plugin (`/plugin marketplace add
+oaustegard/claude-skills`, then `/plugin install
+declauding@oaustegard-claude-skills`), the skill adds a Stop hook that enforces
+the step: a turn that changed visible prose in a `.md` or `.html` file cannot
+end until a subagent has been sent the prompt after the last edit to those
+files. The hook cannot tell whether an edit followed a change to the thing
+described, so it asks for a read after any such edit, and its packet holds only
+the changed sections. It skips changelogs, sections under a Log or Changelog
+heading, generated text (`_site/`, `feed.xml`, regions marked `<!--gen:NAME-->`)
+and edits under 20 characters of prose. Each run appends a line to
+`~/.claude/fresh-eyes-log.jsonl`; an empty log means the hook is not firing in
+that environment.
 
-**5. Check what the edit did.**
+**5. Check what the edit did** with the diff script:
 
 ```
 python3 scripts/declaude_diff.py SOURCE.md REWRITE.md
@@ -300,28 +382,36 @@ the edit lost and what it invented. It counts constructions rather than tokens
 because rewriting "the format that most invites staged reveals" as "more than
 most formats do" keeps the word and drops the ranking.
 
-An embedding similarity does not substitute for it: on the three real cases in
-`references/preservation.md` the lossy rewrite scores *higher* cosine to the
-source than the faithful one. Paraphrase invariance is what an encoder is trained
-for, and dropping a ranking word is a paraphrase by that measure.
+`references/preservation.md` explains why the check is lexical and not an
+embedding similarity.
 
 The script guards claims and ignores voice, so treat each finding as a question
-to answer, and pass `--waive` for a rephrasing it cannot see through. Then check
+to answer. For a rephrasing it cannot see through, pass `--waive STRING` with the string the report flagged, and repeat the flag
+for each string. Then check
 the rewrite for four failure modes, all of them common:
 - Content lost. Ask it as a question and answer it claim by claim, not paragraph
   by paragraph: *does the rewrite drop a claim the source made?* A dropped
   superlative leaves the paragraph looking intact, which is why the
   read-through misses it. Every fact, number, caveat and hedge-with-content must
   survive. Keep a real qualification even when a tic wraps it.
-  See Earned exceptions for what hides inside a watched phrase. You may change
+  See Earned exceptions for what hides inside a watched phrase (a phrase the
+  register flags). You may change
   the structure: merge or split paragraphs, compress the dull parts, and dwell
   where the author would. When keeping the information and mirroring the
   original's shape pull against each other, keep the information.
 - Claims changed. Rewriting "the drop is largest where chains are longest" into
-  "long chains cause the drop" is an edit that invents a finding. Register only.
+  "long chains cause the drop" is an edit that invents a finding. Change the register, never the claim.
 - Facts invented. Ask it directly: does the rewrite state any name, number, date
   or citation that is not in the source? See "Do not invent specifics" above.
 - Mush. See Overcorrection below.
+
+Then proofread what the editing itself produced: a repeated word where a
+replacement kept both halves, a phrase half-rewritten, a sentence joined to the
+next without its full stop, two spelling standards, and a later sentence whose
+antecedent the smoothing removed ("that run" with no run left to point at). A
+paraphrased question keeps the asker's lean: "Is this not just X?" and "Is
+this just X?" expect different answers. The linter's `proofread`
+category finds the repeated word and the mixed spelling; read for the rest.
 
 **6. Report factual problems separately.** Never silently fix a contradiction
 found while editing. The author needs to know their draft disagreed with
@@ -354,6 +444,10 @@ opinions. That is worse than the tics.
   stays.
 - Keep digression, asides and mild informality. Cut symmetry, antithesis and
   balanced parallel clauses.
+- Do not perform humanness. "Humanize this" asks for prose a reader can use,
+  not prose that evades a detector. Adding slang, fragments, typos, jokes or
+  irregular punctuation that the author's voice does not have is a tic of its
+  own.
 
 ## Signs of a person writing
 
@@ -367,7 +461,7 @@ makes a draft worse, and each one is easier to destroy than to put back.
   still bothers me and I cannot say why.* Clean takes are the model default.
 - **Genuine self-interruption.** A parenthesis that corrects the sentence it sits
   in, an aside that goes nowhere. Models rarely interrupt themselves.
-- **Repetition of a word** where a synonym would be worse. That is entry 27 read
+- **Repetition of a word** where a synonym would be worse. That is entry 27, elegant variation, read
   in the right direction.
 - **Uneven depth.** Three paragraphs on the part the author cares about and one
   line on the part they do not is how people write.
@@ -389,7 +483,8 @@ example where the phrase is being discussed rather than used. The linter's
 Every entry fires on a shape, and a shape sometimes carries a claim. Cutting it
 then removes content while looking like it removed only style, and the result
 reads fluently, so a read-through does not catch it. `references/exceptions.md`
-has a banned-when and earned-when row for each shape; check the row before
+has a banned-when and earned-when row for each shape that has an earned case;
+check the row before
 deleting. Two common cases: "X rather than Y" is earned when the reader was
 already holding Y, and a short closer is earned when it states a fact
 ("Default retries are back to 3.") rather than a moral.
