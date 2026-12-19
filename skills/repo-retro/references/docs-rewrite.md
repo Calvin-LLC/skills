@@ -1,5 +1,6 @@
 # Rewriting AGENTS.md or a docs map after a retro
 
+- Before grading or rewriting steering prose or navigation pointers, `read skill://writing-for-agents/SKILL.md` up front so pointers, disclosure, and no-op pruning follow one standard.
 - Read the current file in full. Rewrite only the repo-facts section; leave persona and voice sections alone.
 - Take every fact from the tree, not from memory or the old text: re-count each number the doc states, and build tables (routes, services, commands) from the code's own registry or config.
 - Run every command the doc names once, from the shell the agents use, and read the output, not only the exit code.

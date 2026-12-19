@@ -77,7 +77,7 @@ Link text, heading style, UI bold, serial commas, "please", and "simply": read `
 ## Voice
 
 - Apply the **unslop** skill to every doc this skill touches. That skill owns the slop-pattern catalog: AI vocabulary, filler, hedging, formatting tells.
-- PR descriptions and commit messages are writing too. Every layer except Diátaxis applies to them. A PR body is a briefing a reviewer reads in under a minute. Link logs, SHA lists, and metric tables instead of pasting them.
+- PR descriptions and commit messages are writing too. Every layer except Diátaxis applies to them. A PR body is a briefing a reviewer reads in under a minute. Link logs, SHA lists, and metric tables instead of pasting them. When drafting a PR body, read `references/pr-body.md`.
 - Product UI strings are not documentation. Use the product's copy guidelines for those.
 - Match the repo's existing snippet indentation. Write real paths. Make every count or tree claim true at the commit that lands it, and include the command that regenerates it.
 

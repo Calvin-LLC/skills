@@ -31,7 +31,7 @@ Phase 1 is done when you can name one command you already ran, showing invocatio
 
 ## Phase 2: reproduce and minimise
 
-Run it and watch it go red. Confirm it shows the failure the user described, not a neighbouring one, and record the exact symptom. Then cut inputs, callers, config and steps one at a time, re-running after each cut, until every remaining element is load-bearing: removing any one turns the loop green.
+Run it and watch it go red. Confirm it shows the failure the user described, not a neighbouring one, and record the exact symptom. If you forced the red by mutating code or a fixture, `diff` against a pristine copy to prove the mutation landed before you trust it. Then cut inputs, callers, config and steps one at a time, re-running after each cut, until every remaining element is load-bearing: removing any one turns the loop green.
 
 ## Phase 3: hypothesise
 
@@ -51,6 +51,8 @@ When the failure crosses components (CI to build to deploy, API to service to da
 
 Fix the root cause. Prove it by re-running the Phase 1 command against the original, un-minimised scenario and showing it go from red to green, plus the neighbouring paths that share the flaw. Keep the proof as the loop script itself or in the final reply.
 
+After two failed fixes that share one premise, stop patching and test the premise before trying a third. Write down the one sentence both fixes assumed, then run a direct falsifying observation that comes out differently if that premise is false (check how the failures are distributed, not only how large they are).
+
 After three failed fixes, stop fixing. Each fix exposing a new problem elsewhere means the shared design is wrong, not the last hypothesis. Tell the user and discuss the design before a fourth attempt.
 
 ## Phase 6: clean up
@@ -59,4 +61,5 @@ After three failed fixes, stop fixing. Each fix exposing a new problem elsewhere
 - A repo-wide search for the debug prefix returns zero hits.
 - No debug session is left open (`debug` `sessions`).
 - Throwaway prototypes are deleted.
+- If finding the deciding fact took a deep dig, propose the cheap, always-on diagnostic signal (log field, counter, health check, or sharper error detail) that would have shown it at first look.
 - The commit message states the hypothesis that turned out right.

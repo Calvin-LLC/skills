@@ -40,7 +40,7 @@ Then call a skill by name:
 
 ## Included skills
 
-The repository holds 41 skills.
+The repository holds 44 skills.
 
 ### Custom skills
 
@@ -70,6 +70,7 @@ Adapted from [mattpocock/skills](https://github.com/mattpocock/skills).
 | `correct` | Find the mistakes agents repeat in a repository and make each one impossible: by architecture first, then types, a lint, a test, and docs last. |
 | `writing-for-agents` | Write or prune agent instruction documents: skills, `AGENTS.md`, `SOUL.md`, and briefs. |
 | `to-questionnaire` | Turn a decision you cannot resolve alone into a questionnaire for the person who holds the answer: a lead, a client, or a reviewer. |
+| `domain-modeling` | Manual only. Build and sharpen a project's domain language (`GLOSSARY.md`, multi-context `GLOSSARY-MAP.md`) and architecture decision records (`docs/adr/`). |
 
 ### Execution and discipline skills
 
@@ -95,6 +96,8 @@ Adapted from [cursor/plugins/pstack](https://github.com/cursor/plugins/tree/main
 | `figure-it-out` | Design an auditable playbook for a large migration, or for any task no narrower playbook fits. |
 | `in-your-own-words` | Restate the user's goals and the problem they are solving, to confirm alignment before work begins. |
 | `no-comments` | Delete unproven, narrating, and stale code comments from a diff or file set. |
+| `no-prose` | Manual only. Audit unstructured agent-facing prose, replace enforceable rules with code, types, lints, or checks, and prune surviving text by blinded ablation. |
+| `reflect` | Manual only. Mine the active session for durable learnings and route each to a concrete edit on an existing skill in the source checkout. |
 | `technical-writing` | Write or review docs, RFCs, and commit messages with Diátaxis modes, Google developer style, STE, and Global English. |
 | `unslop` | Edit text to cut AI tells (puffery, filler, em dashes, jargon) and add a human voice. |
 

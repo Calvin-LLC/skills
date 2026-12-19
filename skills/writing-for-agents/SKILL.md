@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 The same levers make a skill, an `AGENTS.md`, a brief and a doc behind a pointer predictable: the agent takes the same process on every run.
 
+When authoring or editing a skill, read `references/skill-mechanics.md` for frontmatter, auto-routable versus hidden invocation, cross-skill reachability, and router skills.
+
 ## Context pointers
 
 A pointer is a line in the agent's context that names out-of-context material and encodes when to reach it. A skill description is one; a line in `AGENTS.md` naming a doc is the same thing. The wording of the pointer, not the target, decides when and how reliably the agent reaches it. If a must-have target sits behind a weak pointer, sharpen the wording first and inline the material only if sharpening fails.
@@ -15,6 +17,7 @@ A pointer is a line in the agent's context that names out-of-context material an
 - Front-load the leading word.
 - One trigger per branch. Synonyms that rename one branch are one branch written twice.
 - Cut identity the body already carries.
+- Do not summarize a disclosed branch file inline next to its pointer. An inline summary lets the agent act from the summary and skip opening the file.
 
 ## The two loads
 
@@ -46,5 +49,5 @@ Steer by the target behaviour, not by prohibition: a ban drags the forbidden thi
 
 - One source of truth per meaning. Duplication costs tokens and inflates a meaning's prominence.
 - The environment is a source of truth too (scripts, configs, `--help`). Restating it is a cache; keep only what the agent cannot find by looking: the unwritten convention, the reason behind a choice, the gotcha.
-- Drop lines that no longer bear on what the document does.
-- No-op test, sentence by sentence: does this change behaviour against the model's default? If not, delete the whole sentence. The test is model-relative, so settle disagreements by running the document.
+- Drop lines that no longer bear on what the document does. Without active pruning, stale layers settle as **sediment** because adding feels safe and removing feels risky until live rules are buried under dead ones.
+- No-op test, sentence by sentence: does this change behaviour against the model's default? If not, delete the whole sentence. The test is model-relative, so settle disagreements by running the document. The same test grades leading words: a weak word that does not beat the default ("be thorough" when the agent is already thorough-ish) is a no-op; replace it with a sharper word or delete the line.

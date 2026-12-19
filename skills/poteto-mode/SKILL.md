@@ -10,7 +10,7 @@ description: Use for poteto, /poteto-mode, or requests to work in this style. Pl
 Start every multi-step task with a `todo` list whose first items are the matched playbook's steps. Triggers:
 
 - Nontrivial change, architecture decision, or "are we sure?" → the **how** skill.
-- About to ask the human, or to ship a contested design → the **grill-me** skill. Default is proceed; ask, through `ask`, only on an unclear product or preference fork. A confirmation request names every item in the same message, never only a count.
+- Empirical fork an experiment can settle → `playbooks/prototype.md` first. About to ask the human on a product/preference fork, or ship a contested design → the **grill-me** skill. Default is proceed; ask through `ask` only on an unclear product or preference fork, naming every item in a confirmation, never only a count.
 - Any code → name the data shape first and choose its organizing structure before writing logic.
 - Code crossing a function boundary → the **architect** skill, parallel design exploration before implementing.
 - Parallel fan-out (coverage matrices, races, bakeoffs) → one `task` call, a `tasks[]` item per slice. A bakeoff gets a read-only judge on a different model family (`references/subagents.md`).
@@ -73,11 +73,11 @@ No playbook fits, the effort is large or cross-cutting, or the user steps away t
 - **authoring-a-skill.** Writing or editing a SKILL.md. For cutting skill tokens, also `references/trimming-skills.md`.
 - **eval.** Testing how a skill, structure, or prompt change affects agent behavior before promoting it.
 - **babysit.** A status request about an existing PR the user named ("babysit this", "get it green", "address the bugbot comments", "check on PR X"). Never triggered by finishing a feature. A push to `main` with CI is the after-push watch in `committing-on-main`. An explicit babysit request with no PR (watch a push, a deploy, main CI) also loads the **babysit** skill as a second playbook.
-- **shipping.** The user named an existing PR or Graphite stack and asked to land or ship it.
+- **shipping.** The user named an existing PR or PR stack and asked to land or ship it.
 - **autonomous-run.** One long task driven to a predicate without stopping ("run until done", "/loop until X").
 - **orchestrate.** A standing multi-day project handed to one coordinator: many sequential commits on `main`, dozens of subagents, minimal human turns. Work one agent can finish within the session is `autonomous-run`.
 - **autopilot-full.** The user named an existing queue of PRs to run to merged.
-- **autopilot-stack.** The user asked to deliver a Graphite PR stack.
+- **autopilot-stack.** The user asked to deliver a PR stack.
 - **session-pickup.** Resuming a prior agent's in-flight work from a transcript or a named branch.
 - **pause-safely.** Suspending in-flight work to resume later: pause, offline, restart, or imminent compaction.
 - **plan.** Work that spans phases, sequenced as ordered commits on `main`. Steps are in `references/plan.md`, not `playbooks/`.

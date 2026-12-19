@@ -16,7 +16,7 @@ Read the `poteto-mode` skill's `SKILL.md` (non-negotiables, autonomy, playbook i
 
 ## 2. Scope and constraints
 
-State your read of scope and constraints in one paragraph. Questions go through **grill-me**. If the pick is already clear, do not ask.
+State your read of scope and constraints in one paragraph. Settle open empirical questions by prototype first (`playbooks/prototype.md`). Ask through **grill-me** only for product or preference calls no run can settle. If the pick is already clear, do not ask.
 
 Resolve what is in scope vs explicitly out, technical or platform constraints, patterns to preserve, and the definition of done.
 
@@ -56,6 +56,7 @@ NN-slug/
 - **Constraints.** Technical, platform, dependency, pattern.
 - **Alternatives.** Two or three structurally distinct approaches sketched, choice and rationale. Skip when constraints dictate one.
 - **Applicable skills.** Domain skills the implementer should invoke, by name.
+- **Dependency graph.** Which phases are independent and can run in parallel, which wait on which earlier phases, and the files each phase owns.
 - **Phases.** Ordered standard-markdown links to phase files.
 - **Verification.** Project-level commands.
 - **Implementation guidance.** Per section 6.
@@ -86,6 +87,8 @@ Each phase needs both:
 - CLIs and TUIs: run the binary.
 - Native mobile: whatever simulator-driving skill the repo has.
 - No way to reach the surface: flag it in the plan.
+
+**Perf (when relevant).** Name the metric, the probe command, the trunk baseline measured first, and the threshold that counts as a failure (vetted per the **benchmark-checklist** skill).
 
 For bug fixes, the loop is reproduce on the surface, fix, verify on the same surface. Unit tests show a branch behaves a certain way; they do not prove the bug is gone.
 

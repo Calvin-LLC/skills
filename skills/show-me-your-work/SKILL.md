@@ -45,7 +45,7 @@ Appending a row by hand works too, but mind those same bytes if cells come from 
 
 Log decision points and checkpoints, not every action: a fork chosen, a unit completed with its verification result, a pivot or revert with its trigger, a blocker surfaced, a gate fixed. For loop runs, one row per iteration. Skip the trivial and self-evident.
 
-A run is one agent conversation. A pickup, a replacement agent, or a new chat starts a new run. A run that appends to a log holding rows it did not write first reads the log's last rows, then writes a row with phase `start`. Its decision names the `ts` range of the rows it did not write, and its evidence names this run (an agent or session id). Use phase `start` for nothing else.
+A run is one agent conversation, including its later turns and any summary of it. A pickup, a replacement agent, or a new chat starts a new run. When a run adds to a log that already has rows, its first row has phase `start`, and so does its first row after another run's `start` row: a run returning to a shared log in a later turn first reads the log's last rows to see whether another run wrote since. A `start` row names the `ts` range of the rows before it that this run did not write, and its evidence names this run (an agent or session id). Use phase `start` for nothing else.
 
 ## Where it lives
 
@@ -62,13 +62,13 @@ Commit it only when the work is ambitious enough that a reviewer needs the trail
 
 ## Audit the log against the transcript
 
-At the end of the run, before handing back, check the log told the truth. Read this run's transcript from your harness's session store. Walk this run's rows (from its `start` row, or the first row if it created the log, to the next `start` row of another run) against what actually happened:
+At the end of the run, before handing back, check the log told the truth. Read this run's transcript from your harness's session store. Walk every stretch of this run's rows (each begins at one of this run's `start` rows, or at the first row if it created the log, and ends at the next `start` row of another run) against what actually happened:
 
 - Every row maps to a real decision or action.
 - Each row's evidence resolves and shows what the row claims.
 - A fork, pivot, or abandoned approach that shaped the work but isn't logged is a gap. Add it.
 
-Correct the log, not the story, and never edit or delete a row, even an invented one. A row that records no real decision, or whose claim or evidence is wrong, gets a new row that supersedes it with what happened and a pointer that resolves. Rows from other runs are not yours to audit.
+Correct the log, not the story, and never edit or delete a row, even an invented one. A row that records no real decision, or whose claim or evidence is wrong, gets a new row that supersedes it with what happened and a pointer that resolves. Rows outside this run's stretches are not yours to audit; if your own work shows one is wrong, supersede it like any wrong call.
 
 ## Cross-model review of the trail
 

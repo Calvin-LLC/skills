@@ -29,7 +29,7 @@ Session history comes from the **recall** skill's reader, run in `bash` as `pyth
    - preventable mistake -> an automated check (lint, type, test, hook), not prose. Read what an existing gate scopes to before assuming it covers the defect.
    - expensive repeated search -> rename, split, or add an index
    - missing instructions -> commands and environment requirements in AGENTS.md
-   - dead prose in steering files -> delete
+   - steering-file prose or pointers -> `read skill://writing-for-agents/SKILL.md` up front before grading; delete dead prose and sharpen weak pointers
    - information the agent could not reach (service logs, a read-only API) -> give it access
    - no hook or CI job runs the repo's checks -> that absence is itself a finding
 

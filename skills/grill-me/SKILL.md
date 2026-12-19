@@ -56,9 +56,9 @@ Use when they want a plan, design, or idea stress-tested: not one fork, but the 
 
 Map the decision space as a **design tree**: every decision branches into the decisions that hang off it. Work it in rounds. The **frontier** is every decision whose prerequisites are already settled. Ask the whole frontier each round in one `ask` call (cap ~3): number each, give your recommended answer, and word it so "yes" accepts that answer. Then wait.
 
-- **Facts are your job, decisions are the user's.** When a question needs a fact from the environment (a path, a count, a version, which code runs today), spawn a `scout` with `task` or run the command yourself. A running lookup blocks only the questions downstream of it; ask the rest of the frontier now.
+- **Facts are your job, decisions are the user's.** When a question needs a fact from the environment (a path, a count, a version, which code runs today), spawn a fresh `scout` with `task` or run the command yourself, and wait for it to finish before presenting the next round.
 - **Each round reshapes the tree.** Recompute the frontier from the answers. A question that depends on one still open this round belongs to a later round.
-- **Done when the frontier is empty**: every branch visited, nothing silently assumed. Do not act on the plan until the user confirms shared understanding.
+- **Done when the frontier is empty**: every branch visited, every fact looked up, nothing silently assumed. Do not act on the plan until the user confirms shared understanding.
 - **On convergence, record it** per the next section. Write an ADR in `docs/adr/NNNN-slug.md` (context, choice, reason in 1-3 sentences) only for decisions that are hard to reverse, surprising without context, or a real trade-off.
 
 ## Record the answers

@@ -37,7 +37,7 @@ Each task:
 - **Interfaces:** names and signatures it uses from earlier tasks and exposes to later ones, exact
 - **Steps:** the actual code or command, ending with the end-to-end run of the real path and the expected result of each step. When an acceptance check runs a script, write its exact command line (arguments, exit codes) in the plan. A check that spans two files (a packet against a ledger) cannot work until the signature says which file each argument names.
 
-When a task adds a validator or gate, its acceptance lists one input per rule that must make it exit non-zero, taken from real data with one field mutated. A gate with only a passing case proves nothing, and a format-only gate passes fabricated content: if the gate guards evidence, quotes, or counts, make it compare them with the source.
+When a task adds a validator or gate, its acceptance lists one input per rule that must make it exit non-zero, taken from real data with one field mutated. A gate with only a passing case proves nothing, and a format-only gate passes fabricated content: if the gate guards evidence, quotes, or counts, make it compare them with the source. Derive expected outputs in every end-to-end verifier from an independent source of truth (known-good literals, worked examples, or the spec), never by recomputing them with the same formula or helper as the implementation. When an end-to-end run stands in for a third-party boundary, ground the stand-in in recorded real responses or a contract check so it cannot drift into shapes the real service never emits.
 
 Split a task that touches two subsystems, needs more than one session, or has an "and" in the title.
 

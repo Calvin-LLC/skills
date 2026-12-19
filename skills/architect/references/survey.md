@@ -27,7 +27,7 @@ The scan says where to look, not what is wrong. For each of the top files and it
 - **Pass-through.** A layer forwards calls and adds nothing. Delete-test it: if deleting it moves no complexity anywhere, it earns nothing.
 - **Two things in one file.** Two groups of commits touch disjoint halves for unrelated reasons.
 
-Drop a pair when the reason is innocent: a test with its subject, a header with its source, a feature built across layers in one commit, a formatter or rename sweep. Check the repo's decision records and the comments around the code before proposing something it already tried and rejected.
+Drop a pair when the reason is innocent: a test with its subject, a header with its source, a feature built across layers in one commit, a formatter or rename sweep. Check the repo's decision records (`docs/adr/`) and the comments around the code before proposing something it already tried and rejected. Surface a candidate that contradicts an existing ADR only when current friction is real enough to reopen it, and mark it explicitly in the report: `"contradicts ADR-NNNN, worth reopening because <evidence>"`.
 
 Check each name against the code in this order:
 
@@ -52,3 +52,5 @@ Give the list as a table in the reply, with the top recommendation and why, then
 ## 4. After the user picks
 
 Take one candidate per session into Phase A in SKILL.md, with its finding as the first grounding fact. Before a move that could break callers, run **blast-radius**. After it lands, re-run the scan and compare the number named under Change.
+
+If the user rejects a candidate for a load-bearing reason that would stop a future survey from re-suggesting it, offer to record it as an ADR (`"Want me to record this as an ADR so future surveys do not re-suggest it?"`). Skip ephemeral reasons ("not now") and self-evident ones.

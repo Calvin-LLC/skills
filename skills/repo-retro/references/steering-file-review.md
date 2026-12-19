@@ -1,6 +1,6 @@
 # Reviewing a global steering file (SOUL.md, a global AGENTS.md)
 
-The file loads in every workspace, so a per-repo sample is the wrong one. Measure across all workspaces.
+The file loads in every workspace, so a per-repo sample is the wrong one. Measure across all workspaces. Before grading any rule, pointer, or deletion candidate, `read skill://writing-for-agents/SKILL.md` up front so no-op, context-load, sediment, and pointer criteria stay consistent.
 
 1. **Find the live file and its copies.** Each harness loads its own path, often a link to one source. `git log --format='%h %ad %s' --date=short -- <file>` on the source gives the last change, which is the before/after cut-off. The copies must be identical; edit them in the same step.
 2. **Export what the user typed, everywhere.** `sessions.py prompts --days <N> --limit 0` with no `--cwd`. Drop automated runs, texts under 20 characters, compaction summaries, and pasted skill bodies; count the skill bodies separately as skill invocations.
