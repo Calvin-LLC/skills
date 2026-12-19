@@ -54,7 +54,7 @@ Do not list a module whose flag is false.
 Supply-chain inventory (collect, do not assess):
 
 - Manifests and lockfiles. Committed or missing. Do not guess "stale" without git history or CI evidence.
-- Registries, overrides, `preinstall`/`postinstall`/`prepare`.
+- Registries, overrides, and lifecycle scripts (`preinstall`/`postinstall`/`prepare`). Classify repo-level private or internal registries offline: `.npmrc`/`.yarnrc.yml` scoped registries whose origin is not `https://registry.npmjs.org`, `pip.conf`/`pip.ini` or `pyproject.toml` `[tool.uv.sources]` and Poetry explicit indexes, Cargo non-`crates.io` sources, Go `GOPRIVATE` or non-public module hosts, Maven/Gradle non-Central repositories, and `NuGet.config` non-`nuget.org` sources. Note mixed public and private registry configs without namespace scoping.
 - `.github/workflows/**`, Dockerfiles, IaC. Note Actions pinned to SHA vs mutable tags.
 - SBOM files if present (CycloneDX/SPDX). Absence means "no release SBOM found", not "no inventory".
 - VEX files, AIBOM files (CycloneDX 1.6+ ML-BOM or SPDX 3 AI profile), and `SECURITY.md` with its disclosure contact line. Path only.
@@ -67,6 +67,8 @@ High-risk sinks (path only, capped at 10 per class): authz, raw SQL/ORM, shell/e
 Secrets: report presence of `.env*`, `*.pem`, `*.key`, `credentials.json`. Do not read values.
 
 Key files to read: at most 10 paths, each with a one-line reason. Paths must resolve under the repo root. Skip `node_modules`, `vendor`, `dist`, `.git`.
+
+Checkout completeness: record sparse checkouts (tracked files omitted from the worktree), unsmudged Git LFS pointers, and empty `.gitmodules` submodules in `limitations` as coverage gaps; `scripts/seed-ledger.cjs` also records them in the ledger. Note shallow clones in `limitations` as informational only (git-history checks such as stale lockfiles are limited, while worktree files remain readable).
 
 ## Output
 

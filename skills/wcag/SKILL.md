@@ -41,9 +41,10 @@ Every non-GET request is blocked during form submits and key presses, so a run c
 | `ax-tree` | Chromium's accessibility tree: nameless controls, file-name alt text, vague links, heading skips, landmarks | 4.1.2, 1.1.1, 2.4.4, 1.3.1 |
 | `input-model` | DevTools event listeners: click-only divs, down-event actions, roles without keys, label in name, hover content dismissal and hoverability. In the first pass it also presses single keys with nothing focused to find shortcuts | 2.1.1, 2.5.2, 2.5.3, 1.4.13, 2.1.4 |
 | `dom` | Page facts: lang, title, zoom lock, autoplay, refresh, autocomplete tokens, paste blocking, looping animation | 3.1.1, 2.4.2, 1.4.4, 1.4.2, 1.3.5, 3.3.8 |
+| `forms` | Submits visible constrained forms empty with writes blocked; checks that invalid fields have linked error text (`aria-describedby`/`aria-errormessage`), `aria-invalid`, and live-region announcement or focus movement | 3.3.1, 3.3.2, 3.3.3, 4.1.2, 4.1.3 |
 | `axe` | The vendored axe-core engine with the `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa` tags. Contrast and target size are left to the checks above | many |
 
-Each check runs in each pass unless it is marked `pass: "initial"`. `contrast` skips the forced-colours pass, because that mode replaces the author's colours.
+Each check runs in each pass unless it is marked `once: true`. `contrast` skips the forced-colours pass, because that mode replaces the author's colours.
 
 ## Read the report
 

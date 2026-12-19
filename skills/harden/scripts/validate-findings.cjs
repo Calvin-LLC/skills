@@ -3,7 +3,15 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { readJson, validateAgainst, safeRelativePath, show, finish } = require("./lib/check.cjs");
+const {
+  isSafeRepoDir,
+  readJson,
+  readRepoFile,
+  safeRelativePath,
+  show,
+  validateAgainst,
+  finish,
+} = require("./lib/check.cjs");
 
 const usage = "usage: node validate-findings.cjs <packet.json> [--root <repo-dir>]";
 const args = process.argv.slice(2);
@@ -15,7 +23,44 @@ if (!file || file.startsWith("--") || (args.length && (args[0] !== "--root" || a
 }
 if (args.length) root = path.resolve(args[1]);
 
+let rootReal;
+try {
+  rootReal = fs.realpathSync.native(root);
+  if (!fs.statSync(rootReal).isDirectory()) throw new Error("not a directory");
+} catch (error) {
+  process.stdout.write(`fail findings ${show(file)}: invalid --root ${show(root)} (${error.message})\n`);
+  process.exit(1);
+}
+
 const squash = (text) => String(text).replace(/\r/g, "").replace(/\s+/g, " ").trim();
+const fileCache = new Map();
+
+function loadRepoFile(rel) {
+  if (fileCache.has(rel)) return fileCache.get(rel);
+  let result;
+  try {
+    const buf = readRepoFile(root, rel, { rootReal });
+    const text = buf.toString("utf8").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    const lines = text.split("\n");
+    if (lines[lines.length - 1] === "") lines.pop();
+    result = { ok: true, text, lines, lineCount: lines.length };
+  } catch (error) {
+    result = { ok: false, reason: error.message };
+  }
+  fileCache.set(rel, result);
+  return result;
+}
+
+function parseAffectedPath(entry) {
+  const raw = String(entry);
+  const match = /^(.*?):(\d+)(?:-(\d+))?$/.exec(raw);
+  if (!match) {
+    return { rel: raw, hasLines: false, start: null, end: null };
+  }
+  const start = Number(match[2]);
+  const end = match[3] !== undefined ? Number(match[3]) : start;
+  return { rel: match[1], hasLines: true, start, end };
+}
 
 function excerptFound(excerpt, citedPaths) {
   const segments = String(excerpt)
@@ -25,22 +70,17 @@ function excerptFound(excerpt, citedPaths) {
   if (segments.length === 0) return false;
   const windows = [];
   for (const cited of citedPaths) {
-    const m = /^(.*?)(?::(\d+)(?:-(\d+))?)?$/.exec(cited);
-    const rel = m[1];
-    if (safeRelativePath(rel) === null) continue;
-    let text;
-    try {
-      text = fs.readFileSync(path.join(root, rel), "utf8").replace(/\r/g, "");
-    } catch {
-      continue;
-    }
-    if (m[2]) {
-      const lines = text.split("\n");
-      const start = Math.max(0, Number(m[2]) - 1 - 3);
-      const end = Math.min(lines.length, Number(m[3] || m[2]) + 3);
-      windows.push(squash(lines.slice(start, end).join("\n")));
+    const parsed = parseAffectedPath(cited);
+    if (safeRelativePath(parsed.rel) !== parsed.rel || parsed.rel.includes(":")) continue;
+    const loaded = loadRepoFile(parsed.rel);
+    if (!loaded.ok) continue;
+    if (parsed.hasLines) {
+      if (parsed.start < 1 || parsed.start > parsed.end || parsed.end > loaded.lineCount) continue;
+      const startIdx = Math.max(0, parsed.start - 1 - 3);
+      const endIdx = Math.min(loaded.lineCount, parsed.end + 3);
+      windows.push(squash(loaded.lines.slice(startIdx, endIdx).join("\n")));
     } else {
-      windows.push(squash(text));
+      windows.push(squash(loaded.text));
     }
   }
   return segments.every((seg) => windows.some((w) => w.includes(seg)));
@@ -66,6 +106,18 @@ if (errors.length === 0) {
   for (const row of packet.coverage) {
     if (seenControls.has(row.control)) errors.push(`coverage: control ${row.control} appears twice`);
     seenControls.add(row.control);
+    const uniqueRefs = [...new Set(row.evidence_refs)];
+    if (uniqueRefs.length > 20) errors.push(`coverage ${row.control}: more than 20 evidence_refs`);
+    for (const ref of uniqueRefs) {
+      if (safeRelativePath(ref) !== ref) {
+        errors.push(`coverage ${row.control}: evidence_ref ${show(ref)} must be a repository-relative file path with no line suffix`);
+        continue;
+      }
+      const loaded = loadRepoFile(ref);
+      if (!loaded.ok) {
+        errors.push(`coverage ${row.control}: evidence_ref ${show(ref)} is invalid (${loaded.reason})`);
+      }
+    }
   }
 
   packet.findings.forEach((f, i) => {
@@ -77,8 +129,42 @@ if (errors.length === 0) {
     seenPrints.add(f.fingerprint);
     if (f.agent !== packet.agent) bad(`agent ${f.agent} is not the packet agent ${packet.agent}`);
     if (!seenControls.has(f.control)) bad(`control ${f.control} has no coverage row`);
+
+    const allowDirScope =
+      f.evidence.length > 0 &&
+      f.evidence.every((ev) => ev.type === "absence-grep" || ev.type === "deployment-probe" || ev.type === "analysis");
+
     for (const p of f.affected.paths) {
-      if (safeRelativePath(p) === null) bad(`affected path ${show(p)} is not a safe repository-relative path`);
+      if (safeRelativePath(p) === null) {
+        bad(`affected path ${show(p)} is not a safe repository-relative path`);
+        continue;
+      }
+      const parsed = parseAffectedPath(p);
+      if (parsed.rel.includes(":")) {
+        bad(`affected path ${show(p)} has a malformed line suffix`);
+        continue;
+      }
+      if (!parsed.hasLines && allowDirScope && isSafeRepoDir(root, parsed.rel, rootReal)) {
+        continue;
+      }
+      if (safeRelativePath(parsed.rel) !== parsed.rel) {
+        bad(`affected path ${show(p)} is not a safe repository-relative path`);
+        continue;
+      }
+      const loaded = loadRepoFile(parsed.rel);
+      if (!loaded.ok) {
+        bad(`affected path ${show(p)} cannot be read (${loaded.reason})`);
+        continue;
+      }
+      if (parsed.hasLines) {
+        if (!Number.isInteger(parsed.start) || !Number.isInteger(parsed.end) || parsed.start < 1) {
+          bad(`affected path ${show(p)} has invalid start line (must be >= 1)`);
+        } else if (parsed.start > parsed.end) {
+          bad(`affected path ${show(p)} has start line ${parsed.start} greater than end line ${parsed.end}`);
+        } else if (parsed.end > loaded.lineCount) {
+          bad(`affected path ${show(p)} line ${parsed.end} exceeds file length (${loaded.lineCount} line${loaded.lineCount === 1 ? "" : "s"})`);
+        }
+      }
     }
 
     f.evidence.forEach((ev, j) => {

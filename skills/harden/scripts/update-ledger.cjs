@@ -3,7 +3,14 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { blobSha, readJson, validateAgainst, safeRelativePath, show } = require("./lib/check.cjs");
+const {
+  blobSha,
+  readJson,
+  readRepoFile,
+  safeRelativePath,
+  show,
+  validateAgainst,
+} = require("./lib/check.cjs");
 
 const usage = "usage: node update-ledger.cjs <ledger.json> --packets <packet.json>... [--root <repo-dir>]";
 const args = process.argv.slice(2);
@@ -28,14 +35,31 @@ if (packetFiles.length === 0) {
   process.exit(2);
 }
 
-const schema = readJson(path.join(__dirname, "..", "schemas", "ledger.schema.json"));
-const ledger = readJson(file);
+let schema;
+let ledger;
+let rootReal;
+try {
+  rootReal = fs.realpathSync.native(root);
+  if (!fs.statSync(rootReal).isDirectory()) throw new Error("not a directory");
+  schema = readJson(path.join(__dirname, "..", "schemas", "ledger.schema.json"));
+  ledger = readJson(file);
+} catch (error) {
+  process.stdout.write(`fail update ${show(file)}: ${error.message}\n`);
+  process.exit(1);
+}
+
 const errors = validateAgainst(schema, ledger);
 const units = new Map(ledger.units.map((u) => [u.control, u]));
 const STATUS = { assessed: "covered", "not-applicable": "not_applicable", "not-assessable": "blocked", blocked: "blocked" };
 
 for (const packetFile of packetFiles) {
-  const packet = readJson(packetFile);
+  let packet;
+  try {
+    packet = readJson(packetFile);
+  } catch (error) {
+    errors.push(`packet ${show(packetFile)}: ${error.message}`);
+    continue;
+  }
   for (const row of packet.coverage) {
     const unit = units.get(row.control);
     const at = `${packet.agent}/${row.control}`;
@@ -56,9 +80,7 @@ for (const packetFile of packetFiles) {
         continue;
       }
       try {
-        const full = path.join(root, ref);
-        if (!fs.lstatSync(full).isFile()) throw new Error("not a regular file");
-        hashes[ref] = blobSha(fs.readFileSync(full));
+        hashes[ref] = blobSha(readRepoFile(root, ref, { rootReal }));
       } catch (error) {
         errors.push(`${at}: evidence ref ${show(ref)} cannot be hashed (${error.message})`);
       }

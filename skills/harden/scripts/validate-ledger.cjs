@@ -3,7 +3,15 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { blobSha, readJson, validateAgainst, safeRelativePath, show, finish } = require("./lib/check.cjs");
+const {
+  blobSha,
+  readJson,
+  readRepoFile,
+  safeRelativePath,
+  show,
+  validateAgainst,
+  finish,
+} = require("./lib/check.cjs");
 
 const usage = "usage: node validate-ledger.cjs <ledger.json> [--root <repo-dir>] [--check-hashes] [--packets <packet.json>...]";
 const args = process.argv.slice(2);
@@ -34,7 +42,10 @@ while (args.length) {
 
 let ledger;
 let schema;
+let rootReal;
 try {
+  rootReal = fs.realpathSync.native(root);
+  if (!fs.statSync(rootReal).isDirectory()) throw new Error("not a directory");
   schema = readJson(path.join(__dirname, "..", "schemas", "ledger.schema.json"));
   ledger = readJson(file);
 } catch (error) {
@@ -42,11 +53,30 @@ try {
   process.exit(1);
 }
 
+function entryExistsInRepo(repoRoot, rel) {
+  const parts = rel.split("/");
+  if (parts.some((p) => p === "" || p === "." || p === "..")) return false;
+  for (let i = 1; i < parts.length; i++) {
+    let pstat;
+    try {
+      pstat = fs.lstatSync(path.join(repoRoot, ...parts.slice(0, i)));
+    } catch {
+      return false;
+    }
+    if (pstat.isSymbolicLink() || !pstat.isDirectory()) return false;
+  }
+  try {
+    fs.lstatSync(path.join(repoRoot, rel));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const errors = validateAgainst(schema, ledger);
 
 if (errors.length === 0) {
   const units = new Map();
-  const rootReal = fs.realpathSync(root);
 
   for (const u of ledger.units) {
     const bad = (message) => errors.push(`unit ${u.control}: ${message}`);
@@ -68,24 +98,24 @@ if (errors.length === 0) {
     }
     for (const p of u.deleted_paths) {
       if (reviewed.has(p)) bad(`path ${show(p)} is both reviewed and deleted`);
-      else if (fs.existsSync(path.join(root, p))) bad(`deleted path ${show(p)} still exists`);
+      else if (safeRelativePath(p) === p && entryExistsInRepo(root, p)) bad(`deleted path ${show(p)} still exists`);
     }
     for (const p of u.reviewed_paths) {
       if (safeRelativePath(p) !== p) continue;
-      const full = path.join(root, p);
-      let stat;
+      let content;
       try {
-        stat = fs.lstatSync(full);
-      } catch {
-        bad(`reviewed path ${show(p)} does not exist; list it in deleted_paths`);
+        content = readRepoFile(root, p, { rootReal });
+      } catch (error) {
+        if (error && (error.code === "ENOENT" || error.code === "ENOTDIR")) {
+          bad(`reviewed path ${show(p)} does not exist; list it in deleted_paths`);
+        } else {
+          bad(`reviewed path ${show(p)} is not a safe regular file (${error.message})`);
+        }
         continue;
       }
-      if (!stat.isFile()) {
-        bad(`reviewed path ${show(p)} is not a regular file (directory, symlink, or special file)`);
-        continue;
+      if (checkHashes && u.evidence_hash[p] !== blobSha(content)) {
+        bad(`evidence_hash for ${show(p)} does not match the file on disk`);
       }
-      if (!fs.realpathSync(full).startsWith(rootReal + path.sep)) bad(`reviewed path ${show(p)} resolves outside the repository`);
-      else if (checkHashes && u.evidence_hash[p] !== blobSha(fs.readFileSync(full))) bad(`evidence_hash for ${show(p)} does not match the file on disk`);
     }
   }
 

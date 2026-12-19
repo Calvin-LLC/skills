@@ -29,6 +29,80 @@
     "dirty": {
       "type": "boolean"
     },
+    "checkout": {
+      "type": "object",
+      "required": [
+        "shallow",
+        "coverage_gaps"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "shallow": {
+          "type": "boolean"
+        },
+        "coverage_gaps": {
+          "type": "object",
+          "required": [
+            "sparse",
+            "lfs_pointers",
+            "empty_submodules"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "sparse": {
+              "type": "object",
+              "required": [
+                "count",
+                "sample"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "type": "integer"
+                },
+                "sample": {
+                  "type": "array",
+                  "maxItems": 20,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            },
+            "lfs_pointers": {
+              "type": "object",
+              "required": [
+                "count",
+                "sample"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "type": "integer"
+                },
+                "sample": {
+                  "type": "array",
+                  "maxItems": 20,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            },
+            "empty_submodules": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
     "profile": {
       "type": "object",
       "required": [
