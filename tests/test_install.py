@@ -25,11 +25,10 @@ elif not WINDOWS and not shutil.which("sh"):
 SOUL = "# soul\nkeep it short\n"
 STUB_CHECK = "import os, sys\nsys.exit(1 if os.path.exists('BLOCK') else 0)\n"
 SKILL_ROOTS = [".agents/skills", ".claude/skills", ".config/muse/skills", ".codex/skills"]
-SOUL_LINKS = [".pi/agent/SOUL.md", ".agents/SOUL.md", ".omp/agent/RULES.md", ".config/muse/AGENTS.md",
-              ".gemini/config/AGENTS.md"]
+SOUL_LINKS = [".pi/agent/SOUL.md", ".agents/SOUL.md", ".omp/agent/RULES.md", ".config/muse/AGENTS.md"]
 HARNESS_HOMES = [".claude", ".config/muse", ".codex", ".pi/agent", ".omp/agent", ".gemini/config", ".prime/agent"]
 RULE = "---\ncondition: 'x'\nscope: text\n---\nBody.\n"
-RULE_DIRS = [".omp/agent/rules", ".gemini/config/rules"]
+RULE_DIRS = [".omp/agent/rules"]
 PRIME_RULES = ".prime/agent/AGENTS.md"
 PRIME_TEXT = "# soul\nkeep it short\n\n## one\n\nBody.\n"
 
@@ -80,8 +79,8 @@ class InstallTest(unittest.TestCase):
         self.write("rules/one.md", RULE)
         self.write("scripts/check.py", STUB_CHECK)
         for name in ("install.ps1", "install.sh", "scripts/check_install.py", "scripts/hooks/pre-commit",
-                     "scripts/hooks/post-commit", "scripts/claude_hooks.py", "scripts/check_rules.py",
-                     "claude/CLAUDE.md"):
+                     "scripts/hooks/post-commit", "scripts/claude_hooks.py", "scripts/antigravity_hooks.py",
+                     "scripts/check_rules.py", "claude/CLAUDE.md", "antigravity/AGENTS.md"):
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPO / name, target)
@@ -161,6 +160,11 @@ class InstallTest(unittest.TestCase):
         for folder in RULE_DIRS:
             rule = self.home / folder / "one.md"
             self.assertEqual(rule.read_text(encoding="utf-8").replace("\r\n", "\n"), RULE, folder)
+        agy_agents = (self.home / ".gemini" / "config" / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertTrue(agy_agents.startswith(SOUL))
+        self.assertIn("Antigravity tool and path mapping", agy_agents)
+        agy_hooks = json.loads((self.home / ".gemini" / "config" / "hooks.json").read_text(encoding="utf-8"))
+        self.assertIn("calvin-skills", agy_hooks)
         self.assertEqual((self.home / PRIME_RULES).read_bytes(), PRIME_TEXT.encode("utf-8"))
 
     def test_harness_that_is_not_installed_gets_no_folder(self):
@@ -291,7 +295,7 @@ class InstallTest(unittest.TestCase):
                 self.installed()
                 self.assertVerdict(self.check(), "PASS", 0)
 
-    def test_rule_removed_from_the_repo_leaves_omp_and_antigravity(self):
+    def test_rule_removed_from_the_repo_leaves_omp(self):
         self.write("rules/two.md", RULE)
         self.git("add", "-A")
         self.assertEqual(self.commit("two", hooks=False).returncode, 0)
@@ -509,6 +513,28 @@ class InstallTest(unittest.TestCase):
                 self.assertEqual(path.read_text(encoding="utf-8"), held)
                 self.assertIn("unchanged", (proc.stdout + proc.stderr).lower())
                 self.assertVerdict(self.check(), "FAIL", 1, "does not register")
+
+    def test_antigravity_hooks_replace_legacy_rules_and_keep_existing_hooks(self):
+        config = self.home / ".gemini" / "config"
+        existing = {"orca-status": {"Stop": [{"type": "command", "command": 'echo {"decision":""}'}]}}
+        (config / "hooks.json").write_text(json.dumps(existing), encoding="utf-8")
+        (config / "rules").mkdir(parents=True, exist_ok=True)
+        (config / "rules" / "own.md").write_text(RULE, encoding="utf-8")
+        self.installed()
+        os.link(self.clone / "rules" / "one.md", config / "rules" / "one.md")
+        self.assertVerdict(self.check(), "FAIL", 1, "still links 1 always-on calvin-skills rules")
+        self.installed()
+        self.assertFalse(os.path.lexists(config / "rules" / "one.md"))
+        self.assertTrue((config / "rules" / "own.md").is_file())
+        installed_hooks = json.loads((config / "hooks.json").read_text(encoding="utf-8"))
+        self.assertEqual(installed_hooks["orca-status"], existing["orca-status"])
+        self.assertIn("calvin-skills", installed_hooks)
+        (config / "AGENTS.md").write_text("stale\n", encoding="utf-8")
+        self.assertVerdict(self.check(), "FAIL", 1, "differs from the clone's SOUL.md and antigravity/AGENTS.md")
+        (config / "hooks.json").unlink()
+        self.assertVerdict(self.check(), "FAIL", 1, "does not register calvin-skills PreToolUse and Stop hooks")
+        self.installed()
+        self.assertVerdict(self.check(), "PASS", 0)
 
     def test_pre_commit_blocks_and_post_commit_syncs(self):
         self.installed()

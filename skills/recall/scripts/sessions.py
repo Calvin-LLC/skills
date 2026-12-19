@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read agent session history from every harness store on this machine.
 
-Stores: OMP, Pi, Muse Code, Claude Code and Codex (JSONL files).
+Stores: OMP, Pi, Muse Code, Claude Code, Codex and Antigravity (JSONL files).
 Output is JSONL on stdout, one event per line, same shape for every harness:
   {"harness", "session", "parent", "cwd", "child", "kind", "tool", "id", "ts", "text", "error"}
 kind is user | assistant | call | result. `id` is the harness's tool-call id (a call and
@@ -25,8 +25,11 @@ import glob
 import json
 import os
 import re
+import sqlite3
 import sys
 import time
+from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 HOME = os.path.expanduser('~')
 SECRET = re.compile(r'(sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|Bearer\s+[A-Za-z0-9._-]{16,}'
@@ -156,6 +159,120 @@ def codex_events(path):
             yield 'result', '', text_of(p.get('output')), False, cid, ts
 
 
+def uri_to_path(uri):
+    if not isinstance(uri, str) or not uri:
+        return ''
+    if uri.startswith('file://'):
+        p = unquote(urlparse(uri).path)
+        if re.match(r'^/[A-Za-z]:/', p):
+            p = p[1:]
+        return p
+    return uri
+
+
+def agy_unquote(value):
+    if isinstance(value, str) and len(value) >= 2 and value[0] in '"[{' and value[-1] in '"]}':
+        try:
+            return json.loads(value)
+        except ValueError:
+            return value
+    return value
+
+
+def agy_user_text(content):
+    if '<USER_REQUEST>' in content and '</USER_REQUEST>' in content:
+        return content.split('<USER_REQUEST>', 1)[1].split('</USER_REQUEST>', 1)[0].strip()
+    return content
+
+
+def antigravity_events(path):
+    pending = []
+    for r in rows(path):
+        t, ts = r.get('type'), iso(r.get('created_at'))
+        if t == 'USER_INPUT':
+            pending.clear()
+            text = agy_user_text(text_of(r.get('content')))
+            if text.strip():
+                yield 'user', '', text, False, '', ts
+        elif t == 'PLANNER_RESPONSE':
+            text = text_of(r.get('content'))
+            if text.strip():
+                yield 'assistant', '', text, False, '', ts
+            step = r.get('step_index')
+            for idx, tc in enumerate(r.get('tool_calls') or []):
+                tool = tc.get('name') or ''
+                raw_args = tc.get('args') or tc.get('arguments') or {}
+                args = {k: agy_unquote(v) for k, v in raw_args.items()} if isinstance(raw_args, dict) else raw_args
+                cid = tc.get('id') or ('%s:%d' % (step, idx) if step is not None else '')
+                pending.append((tool, cid))
+                yield 'call', tool, json.dumps(args, ensure_ascii=False), False, cid, ts
+        elif t == 'GENERIC':
+            tool, cid = pending.pop(0) if pending else ('', '')
+            err = r.get('status') == 'ERROR' or (isinstance(r.get('exit_code'), int) and r['exit_code'] != 0)
+            yield 'result', tool, text_of(r.get('content')), err, cid, ts
+
+
+def antigravity_meta(root):
+    cwds, parents = {}, {}
+    db = os.path.join(root, 'conversation_summaries.db')
+    if os.path.isfile(db):
+        con = None
+        try:
+            con = sqlite3.connect(Path(db).resolve().as_uri() + '?mode=ro', uri=True)
+            for cid, uris, parent in con.execute('SELECT conversation_id, workspace_uris, parent_conversation_id FROM conversation_summaries'):
+                if parent:
+                    parents[cid] = parent
+                if uris:
+                    try:
+                        parsed = json.loads(uris)
+                        if isinstance(parsed, list) and parsed:
+                            cwds[cid] = uri_to_path(parsed[0])
+                    except ValueError:
+                        pass
+            for cid, parent in con.execute('SELECT conversation_id, parent_id FROM conversation_parents'):
+                if parent and cid not in parents:
+                    parents[cid] = parent
+        except sqlite3.Error:
+            pass
+        finally:
+            if con is not None:
+                con.close()
+    history = os.path.join(root, 'history.jsonl')
+    if os.path.isfile(history):
+        for r in rows(history):
+            cid, ws = r.get('conversationId'), r.get('workspace')
+            if cid and ws and cid not in cwds:
+                cwds[cid] = ws
+
+    def root_of(cid):
+        cur, seen = parents.get(cid, ''), {cid}
+        while cur and cur not in seen:
+            seen.add(cur)
+            nxt = parents.get(cur, '')
+            if not nxt:
+                return cur
+            cur = nxt
+        return ''
+
+    roots = {cid: root_of(cid) for cid in parents}
+    for cid, rid in roots.items():
+        if cid not in cwds and rid in cwds:
+            cwds[cid] = cwds[rid]
+    return cwds, roots
+
+
+def antigravity_sessions(root):
+    brain = os.path.join(root, 'brain')
+    cwds, roots = antigravity_meta(root)
+    pattern = os.path.join(brain, '*', '.system_generated', 'logs', 'transcript.jsonl')
+    for path in glob.glob(pattern):
+        rel = os.path.relpath(path, brain).replace('\\', '/')
+        sid = rel.split('/', 1)[0]
+        parent = roots.get(sid, '')
+        yield {'harness': 'antigravity', 'session': sid, 'parent': parent, 'child': bool(parent), 'when': os.path.getmtime(path),
+               'cwd': lambda s=sid: cwds.get(s, ''), 'events': lambda p=path: antigravity_events(p), 'path': path}
+
+
 # --- discovery: each yields a session dict ------------------------------------
 
 def file_sessions(harness, root, pattern, reader, cwd_of, parent_of, sid_of):
@@ -192,6 +309,11 @@ def stores():
     if os.path.isdir(root):
         found.append(('codex', root, lambda r=root: file_sessions(
             'codex', r, '**/rollout-*.jsonl', codex_events, lambda p: head_match(p, cwd_json), lambda rel: '', stem)))
+    for variant in ('antigravity-cli', 'antigravity', 'antigravity-ide'):
+        root = env_dir('', '.gemini', variant)
+        brain = os.path.join(root, 'brain')
+        if os.path.isdir(brain):
+            found.append(('antigravity', brain, lambda r=root: antigravity_sessions(r)))
     return found
 
 

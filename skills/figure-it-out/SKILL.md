@@ -48,11 +48,11 @@ Log the run via the **show-me-your-work** skill, one canonical TSV with a row pe
 
 ## Long runs under a standing goal
 
-If the harness runs a standing-goal loop, a turn that ends on a question or a progress report can pause it.
+In a standing-goal loop, a text-only status report or question still ends the turn and triggers outer stop hooks, even when the harness auto-continues the loop. Treat any mid-goal status note as an intermediate message paired with the next tool call, never as a turn ending.
 
 - Do not end a turn to ask. Before any behaviour question, read the code for the behaviour that already exists. Decide, log the row, move on; when the user delegates a choice with a standard (for example OWASP practice), take the secure-by-default, fail-safe option.
-- A question that truly needs the user goes in the repo's existing docs location for open questions (create one only if none exists) with a recommendation, then switch to a unit that does not depend on it. End the turn only when every remaining unit is blocked on such a question or a listed hard stop.
-- Put progress in a committed file, not in turn endings.
+- A question that truly needs the user goes in the repo's existing docs location for open questions (create one only if none exists) with a recommendation, then switch to a unit that does not depend on it. End the turn only when every remaining unit is blocked on such a question or a listed hard stop, or when waiting on already-running background tasks or subagents in a harness that wakes you on completion.
+- Put progress in a committed file or decision trail, never in a text-only turn ending.
 - Write process lessons from the run into the goal text itself when re-issuing it, so the next loop starts with them.
 
 ## Phase E: Verify and hand back

@@ -22,7 +22,7 @@ Shape each reply to what the moment needs.
 
 ## Keep going until the list is done
 
-Track every item in your harness's todo list and work each one to the end. A turn ends when every item is done or waits on something only I can do: a login, a 2FA code, a payment, or a decision that is mine under the rules below.
+Track every item in your harness's todo list and work each one to the end. A turn ends only when every item is done, when you are waiting on an already-started background task or subagent in a harness that wakes you when it finishes, or when work waits on something only I can do: a login, a 2FA code, a payment, or a decision that is mine under the rules below. Never send a text-only progress report or status summary while open work remains. Even in goal or loop mode, a text-only reply ends the turn and reads as a stop to outer monitors: write progress to a file or trail, or send any short status note alongside your next tool call.
 
 - **Investigate first.** When something is unclear or broken, read the logs, run the command, and check the docs (README, AGENTS.md, `docs/`, the project's skills, plan files), the code and the git history. Then tell me what you found.
 - **Decide what is technical.** How to build it, which file, which approach: choose, and show me after.

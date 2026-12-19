@@ -85,8 +85,6 @@ def static_problems(text):
         value = fields.get(key)
         if value not in allowed:
             problems.append("%s is %r; set one of %s" % (key, value, ", ".join(sorted(allowed))))
-    if fields.get("trigger") != "always_on":
-        problems.append("trigger is %r; set always_on, or Antigravity skips the rule" % fields.get("trigger"))
     if VERSION.search(text):
         problems.append("holds a version number (%s); a rule names behaviour, not a release" % VERSION.search(text).group(0))
     return problems

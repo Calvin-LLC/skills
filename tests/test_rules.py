@@ -97,11 +97,11 @@ class CheckRulesTest(unittest.TestCase):
         self.put(RULE.replace("condition: 'HIT'\n", ""))
         self.assertFails("no condition or astCondition")
 
-    def test_rule_antigravity_would_skip_fails(self):
+    def test_trigger_key_is_optional_and_accepted(self):
         self.put(RULE.replace("trigger: always_on\n", ""))
-        self.assertFails("trigger is None")
-        self.put(RULE.replace("trigger: always_on", "trigger: manual"))
-        self.assertFails("trigger is 'manual'")
+        code, last, out = self.run_check()
+        self.assertEqual(code, 0, out)
+        self.assertTrue(last.startswith("PASS rules: "), out)
 
     def test_version_number_and_unknown_key_fail(self):
         self.put(RULE.replace("Do the other thing.", "Needs omp 19.1.1 or later."))

@@ -45,7 +45,10 @@ def check_case(shell, commands, event, expected):
 def main():
     if os.name == "nt":
         git = shutil.which("git")
-        shell = Path(git).parents[1] / "bin" / "bash.exe" if git else None
+        candidates = [parent / "bin" / "bash.exe" for parent in Path(git).parents] if git else []
+        candidates += [Path(p) for p in (shutil.which("bash"), shutil.which("sh"))
+                       if p and "system32" not in p.lower()]
+        shell = next((c for c in candidates if c.is_file()), None)
     else:
         shell = shutil.which("sh")
     if not shell or not Path(shell).is_file():

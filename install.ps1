@@ -212,8 +212,7 @@ if (Test-Path (Join-Path $Dest "SOUL.md")) {
     (Join-Path $UserHome ".pi\agent\SOUL.md"),
     (Join-Path $UserHome ".agents\SOUL.md"),
     (Join-Path $UserHome ".omp\agent\RULES.md"),
-    (Join-Path $UserHome ".config\muse\AGENTS.md"),
-    (Join-Path $UserHome ".gemini\config\AGENTS.md")
+    (Join-Path $UserHome ".config\muse\AGENTS.md")
   )
   foreach ($SoulLink in $SoulLinks) {
     if (-not (Test-Path -LiteralPath (Split-Path -Parent $SoulLink))) { continue }
@@ -232,6 +231,10 @@ $ClaudeRoot = Join-Path $UserHome ".claude"
 if (Test-Path -LiteralPath $ClaudeRoot) {
   & py -3 (Join-Path $Dest "scripts\claude_hooks.py") --install $ClaudeRoot
   if ($LASTEXITCODE -ne 0) { Stop-Install "Installing Claude Code rules failed. Python 3 must be available through py -3." }
+}
+if (Test-Path -LiteralPath $AgyConfig) {
+  & py -3 (Join-Path $Dest "scripts\antigravity_hooks.py") --install $AgyConfig
+  if ($LASTEXITCODE -ne 0) { Stop-Install "Installing Antigravity rules and hooks failed. Python 3 must be available through py -3." }
 }
 
 $RulesDir = [IO.Path]::GetFullPath((Join-Path $Dest "rules")) + "\"
@@ -268,9 +271,6 @@ function Sync-Rules($Folder, $ListName, $Label) {
 
 if (Test-Path -LiteralPath (Join-Path $UserHome ".omp\agent")) {
   Sync-Rules (Join-Path $UserHome ".omp\agent\rules") "calvin-skills-omp-rules.txt" "OMP"
-}
-if (Test-Path -LiteralPath $AgyConfig) {
-  Sync-Rules (Join-Path $AgyConfig "rules") "calvin-skills-agy-rules.txt" "Antigravity"
 }
 
 $PrimeAgent = Join-Path $UserHome ".prime\agent"

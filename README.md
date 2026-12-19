@@ -28,7 +28,7 @@ muse skills enable <skill-name> --scope user
 sh install.sh        # Windows: powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-For an installed Claude Code, the install scripts also register `PreToolUse` and `Stop` hooks that enforce `rules/*.md` and import `claude/CLAUDE.md`. They need Python 3 (`python3`, or `py -3` on Windows). To add only the hooks: `python3 ~/.agents/calvin-skills/scripts/claude_hooks.py --install ~/.claude`.
+For an installed Claude Code, the install scripts also register `PreToolUse` and `Stop` hooks that enforce `rules/*.md` and import `claude/CLAUDE.md`. For an installed Antigravity CLI, they register `PreToolUse` and `Stop` hooks in `~/.gemini/config/hooks.json`, write `~/.gemini/config/AGENTS.md` from `SOUL.md` plus `antigravity/AGENTS.md`, and remove legacy always-on rule links from `~/.gemini/config/rules/`. Both need Python 3 (`python3`, or `py -3` on Windows). To add only the hooks: `python3 ~/.agents/calvin-skills/scripts/claude_hooks.py --install ~/.claude` or `python3 ~/.agents/calvin-skills/scripts/antigravity_hooks.py --install ~/.gemini/config`.
 
 Then call a skill by name:
 
@@ -84,7 +84,7 @@ Adapted from [cursor/plugins/pstack](https://github.com/cursor/plugins/tree/main
 | `diagnosing-bugs` | Diagnose a defect or performance regression by first building one command that reproduces the exact symptom. |
 | `poteto-mode` | A working style: tasks routed through playbooks, deliberate subagent delegation, verified work, simple code, and concise replies. |
 | `babysit` | Drive an existing pull request or Graphite stack to merge-ready, or watch a push to `main` through CI and the deploy until it is live. It monitors CI and triages review comments. It reports merge conflicts instead of resolving them. |
-| `recall` | Reconstruct working context from agent session history and repository state. Ships `scripts/sessions.py`, which reads OMP, Pi, Muse Code, Claude Code, and Codex session stores in one format. |
+| `recall` | Reconstruct working context from agent session history and repository state. Ships `scripts/sessions.py`, which reads OMP, Pi, Muse Code, Claude Code, Codex, and Antigravity session stores in one format. |
 | `sharpen` | Before a vague or over-specified task, work out the expert approach, what the user is really after, and the right level of specification. |
 | `show-me-your-work` | Keep a TSV decision log during multi-phase or unattended runs, one row per decision: `ts`, `phase`, `decision`, `why`, `evidence`, `result`. |
 | `create-verification-skill` | Generate a repository-local verification skill that drives the app the way a user does and captures evidence. |

@@ -16,8 +16,7 @@ CLONE = HOME / ".agents" / "calvin-skills"
 OMP_AGENT = HOME / ".omp" / "agent"
 AGY_CONFIG = HOME / ".gemini" / "config"
 PRIME_AGENT = HOME / ".prime" / "agent"
-RULE_TARGETS = [(OMP_AGENT, HOME / ".agents" / "calvin-skills-omp-rules.txt"),
-                (AGY_CONFIG, HOME / ".agents" / "calvin-skills-agy-rules.txt")]
+RULE_TARGETS = [(OMP_AGENT, HOME / ".agents" / "calvin-skills-omp-rules.txt")]
 LIST_LIMIT = 6
 
 
@@ -33,7 +32,7 @@ def tool_dirs():
 def soul_links():
     # OMP reads RULES.md and Muse Code reads AGENTS.md; neither reads SOUL.md.
     return [HOME / ".pi" / "agent" / "SOUL.md", HOME / ".agents" / "SOUL.md", OMP_AGENT / "RULES.md",
-            tool_dirs()[1] / "AGENTS.md", AGY_CONFIG / "AGENTS.md"]
+            tool_dirs()[1] / "AGENTS.md"]
 
 
 def skill_roots():
@@ -143,6 +142,65 @@ def muse_leftovers(root, skills_dir):
             if removed_from_clone(((entry.get("source") or {}).get("path") or ""), skills_dir)]
 
 
+def agy_agents_text(soul, adapter):
+    return lf_text(soul).strip("\n") + "\n\n" + lf_text(adapter).strip("\n") + "\n"
+
+
+def agy_legacy_rules(linked_rules, rules_dir, rule_list):
+    if not linked_rules.is_dir():
+        return []
+    found = set()
+    rules_prefix = os.path.normcase(str(rules_dir.resolve())) + os.sep if rules_dir.is_dir() else ""
+    repo_rules = list(rules_dir.glob("*.md")) if rules_dir.is_dir() else []
+    try:
+        listed = {line.strip() for line in rule_list.read_text(encoding="utf-8").splitlines() if line.strip()}
+    except OSError:
+        listed = set()
+    for entry in linked_rules.iterdir():
+        if entry.name in listed:
+            found.add(entry.name)
+            continue
+        try:
+            target = os.readlink(entry)
+            full = os.path.normcase(str(target).replace("\\\\?\\", ""))
+            if rules_prefix and full.startswith(rules_prefix):
+                found.add(entry.name)
+                continue
+        except OSError:
+            pass
+        if entry.is_file():
+            for src in repo_rules:
+                try:
+                    if os.path.samefile(entry, src):
+                        found.add(entry.name)
+                        break
+                except OSError:
+                    pass
+    return sorted(found)
+
+
+def agy_hooks_registered(hooks_path, hook_script):
+    try:
+        data = json.loads(hooks_path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(data, dict):
+        return False
+    calvin = data.get("calvin-skills")
+    if not isinstance(calvin, dict):
+        return False
+    pre = calvin.get("PreToolUse") or []
+    stop = calvin.get("Stop") or []
+    if not pre or not stop:
+        return False
+    target = os.path.normcase(str(hook_script.resolve())).replace("\\", "/")
+    pre_cmds = [h.get("command", "") for g in pre if isinstance(g, dict) for h in (g.get("hooks") or []) if isinstance(h, dict)]
+    stop_cmds = [h.get("command", "") for h in stop if isinstance(h, dict)]
+    has_pre = any(target in os.path.normcase(c).replace("\\", "/") for c in pre_cmds)
+    has_stop = any(target in os.path.normcase(c).replace("\\", "/") for c in stop_cmds)
+    return has_pre and has_stop
+
+
 def registered_dirs(config):
     try:
         entries = json.loads(config.read_text(encoding="utf-8-sig")).get("entries") or []
@@ -215,9 +273,26 @@ def main():
             findings.append("%s links %d skills its harness already loads from elsewhere, which lists them twice: %s"
                             % (root, len(twice), short_list(twice)))
 
-    if AGY_CONFIG.is_dir() and real(skills_dir) not in registered_dirs(AGY_CONFIG / "skills.json"):
-        findings.append("%s does not register %s, so Antigravity loads no skill from the clone"
-                        % (AGY_CONFIG / "skills.json", skills_dir))
+    if AGY_CONFIG.is_dir():
+        if real(skills_dir) not in registered_dirs(AGY_CONFIG / "skills.json"):
+            findings.append("%s does not register %s, so Antigravity loads no skill from the clone"
+                            % (AGY_CONFIG / "skills.json", skills_dir))
+        agy_adapter = CLONE / "antigravity" / "AGENTS.md"
+        agy_agents = AGY_CONFIG / "AGENTS.md"
+        if (CLONE / "SOUL.md").is_file() and agy_adapter.is_file():
+            if not agy_agents.is_file():
+                findings.append("%s is missing" % agy_agents)
+            elif agy_agents.read_bytes() != agy_agents_text(CLONE / "SOUL.md", agy_adapter).encode("utf-8"):
+                findings.append("%s differs from the clone's SOUL.md and antigravity/AGENTS.md" % agy_agents)
+        agy_hook = CLONE / "scripts" / "antigravity_hooks.py"
+        if agy_hook.is_file():
+            if not agy_hooks_registered(AGY_CONFIG / "hooks.json", agy_hook):
+                findings.append("%s does not register calvin-skills PreToolUse and Stop hooks pointing at %s"
+                                % (AGY_CONFIG / "hooks.json", agy_hook))
+            legacy = agy_legacy_rules(AGY_CONFIG / "rules", CLONE / "rules", HOME / ".agents" / "calvin-skills-agy-rules.txt")
+            if legacy:
+                findings.append("%s still links %d always-on calvin-skills rules now enforced by hooks.json: %s"
+                                % (AGY_CONFIG / "rules", len(legacy), short_list(legacy)))
 
     soul = CLONE / "SOUL.md"
     if soul.is_file():

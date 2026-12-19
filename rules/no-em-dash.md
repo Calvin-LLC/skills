@@ -1,11 +1,10 @@
 ---
-description: Prose uses no em dashes
+description: User-facing prose uses no em dashes
 condition: "—"
 scope: text
 agents: main
-interruptMode: prose-only
+interruptMode: never
 repeatMode: after-gap
-trigger: always_on
 ---
 
-Write prose without em dashes. End the sentence, or use a comma or a colon. Follow `skill://unslop`.
+Write user-facing prose without em dashes. End the sentence, or use a comma or a colon. Follow `skill://unslop`.

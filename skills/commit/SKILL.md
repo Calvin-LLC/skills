@@ -56,7 +56,7 @@ An explicit order for one simple commit of the whole tree overrides the split: m
 
 **Hard rule: push only work the user approved for pushing.** The user approves by asking for the push ("push it", "push and babysit", "make sure it's live") or by a yes to your question. One approval covers every fast-forward push of that work until it is done, follow-up fixes included, in this session and in any subagent whose brief quotes the user's words. The user invoking the **babysit** skill is such an approval for the branch it watches. Ask first for a force-push or other rewrite of pushed history, a push of different work, and a push that grew past what was approved. "Commit it", "merge it", "keep it", "remove it" and "revert it" are not approval to push. With no approval, commit locally, show what is ready (commits and diff), and ask. Nothing gets pushed while a plan is still under discussion, or before the project's real tests and the feature path pass locally. Other irreversible writes pause the same way (the Pause section of `AGENTS.md`, where the repo has one).
 
-In OMP a stream rule cancels a push that does not carry the approval. Put the user's words in front: `PUSH_APPROVED="push it" git push origin main`. A subagent quotes them from its brief. Never write the marker for a push the user did not approve.
+Hooks block an unmarked push. Prefix the user's words: `PUSH_APPROVED="push it" git push origin main` (PowerShell: `$env:PUSH_APPROVED="push it"; git push origin main`). Subagents quote them from their brief; never mark an unapproved push.
 
 Before any push, read `.github/workflows/*.yml` (or the equivalent) for a trigger on the target branch. If a push deploys, publishes, or runs against production:
 

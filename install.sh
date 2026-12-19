@@ -207,8 +207,7 @@ if [ -f "${DEST}/SOUL.md" ]; then
     "${USER_HOME}/.pi/agent/SOUL.md" \
     "${USER_HOME}/.agents/SOUL.md" \
     "${USER_HOME}/.omp/agent/RULES.md" \
-    "${MUSE_ROOT}/AGENTS.md" \
-    "${USER_HOME}/.gemini/config/AGENTS.md"
+    "${MUSE_ROOT}/AGENTS.md"
   do
     [ -d "$(dirname "${soul_link}")" ] || continue
     ln -sfn "${DEST}/SOUL.md" "${soul_link}"
@@ -218,6 +217,9 @@ fi
 
 if [ -d "${CLAUDE_ROOT}" ]; then
   python3 "${DEST}/scripts/claude_hooks.py" --install "${CLAUDE_ROOT}"
+fi
+if [ -d "${USER_HOME}/.gemini/config" ]; then
+  python3 "${DEST}/scripts/antigravity_hooks.py" --install "${USER_HOME}/.gemini/config"
 fi
 
 link_rules() {
@@ -233,7 +235,6 @@ link_rules() {
   echo "Linked $2 rules -> $1"
 }
 if [ -d "${USER_HOME}/.omp/agent" ]; then link_rules "${USER_HOME}/.omp/agent/rules" OMP; fi
-if [ -d "${USER_HOME}/.gemini/config" ]; then link_rules "${USER_HOME}/.gemini/config/rules" Antigravity; fi
 
 prime_rules="${USER_HOME}/.prime/agent/AGENTS.md"
 if [ -d "${USER_HOME}/.prime/agent" ] && [ -f "${DEST}/SOUL.md" ]; then
