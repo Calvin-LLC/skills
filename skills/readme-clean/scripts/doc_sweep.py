@@ -28,12 +28,15 @@ def repo_index(root: Path):
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
         for name in filenames:
-            rels.add(str((Path(dirpath) / name).relative_to(root)))
+            rels.add((Path(dirpath) / name).relative_to(root).as_posix())
             names.add(name)
     return rels, names
 
 
 def path_exists(token: str, rels: set, names: set) -> bool:
+    token = token.replace("\\", "/")
+    while token.startswith("./"):
+        token = token[2:]
     if "/" not in token:
         return token in names
     return token in rels or any(r.endswith("/" + token) for r in rels)

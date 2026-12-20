@@ -123,7 +123,14 @@ class AntigravitySessionsTest(unittest.TestCase):
         (logs / "transcript.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
 
     def run_sessions(self, *args):
-        env = dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home), PYTHONIOENCODING="utf-8")
+        env = dict(
+            os.environ,
+            HOME=str(self.home),
+            USERPROFILE=str(self.home),
+            APPDATA=str(self.home / "AppData" / "Roaming"),
+            XDG_CONFIG_HOME=str(self.home / ".config"),
+            PYTHONIOENCODING="utf-8",
+        )
         proc = subprocess.run([sys.executable, str(SESSIONS), *args], capture_output=True, text=True,
                               encoding="utf-8", env=env)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
@@ -157,6 +164,69 @@ class AntigravitySessionsTest(unittest.TestCase):
         ])
         read_args = json.loads(calls[0]["text"])
         self.assertEqual(read_args["Path"], str(self.repo_path / "README.md"))
+
+    def test_orca_agy_sessions_and_multi_workspace_uris(self):
+        orca_bucket = self.home / "AppData" / "Roaming" / "orca" / "agy-sessions" / "sess-bucket-1"
+        orca_brain = orca_bucket / "brain"
+        orca_brain.mkdir(parents=True)
+        scratch_dir = (self.home / "AppData" / "Roaming" / "orca" / "chat-scratch" / "sess-bucket-1").resolve()
+        scratch_dir.mkdir(parents=True)
+        second_repo = (self.tmp / "second-repo").resolve()
+        second_repo.mkdir()
+
+        con = sqlite3.connect(orca_bucket / "conversation_summaries.db")
+        con.execute(
+            "CREATE TABLE conversation_summaries ("
+            "conversation_id TEXT PRIMARY KEY, workspace_uris TEXT NOT NULL, parent_conversation_id TEXT NOT NULL)"
+        )
+        con.execute(
+            "INSERT INTO conversation_summaries VALUES (?, ?, ?)",
+            ("orca-root", json.dumps([scratch_dir.as_uri(), self.repo_path.as_uri(), second_repo.as_uri()]), ""),
+        )
+        con.execute(
+            "INSERT INTO conversation_summaries VALUES (?, ?, ?)",
+            ("orca-child", "[]", "orca-root"),
+        )
+        con.commit()
+        con.close()
+
+        for sid, text in (("orca-root", "hello from orca"), ("orca-child", "child reply")):
+            logs = orca_brain / sid / ".system_generated" / "logs"
+            logs.mkdir(parents=True)
+            (logs / "transcript.jsonl").write_text(
+                json.dumps({
+                    "step_index": 0,
+                    "type": "USER_INPUT",
+                    "source": "USER_EXPLICIT",
+                    "created_at": "2026-12-19T12:00:00Z",
+                    "content": "<USER_REQUEST>\n%s\n</USER_REQUEST>" % text,
+                }) + "\n",
+                encoding="utf-8",
+            )
+
+        sources = self.run_sessions("sources")
+        self.assertEqual(len(sources), 2)
+        self.assertEqual(sum(s["sessions"] for s in sources), 5)
+
+        unfiltered = {row["session"]: row for row in self.run_sessions("list", "--days", "30", "--limit", "0")}
+        self.assertIn("orca-root", unfiltered)
+        self.assertEqual(
+            os.path.normcase(os.path.abspath(unfiltered["orca-root"]["cwd"])),
+            os.path.normcase(os.path.abspath(str(self.repo_path))),
+        )
+
+        by_repo = self.run_sessions("list", "--cwd", str(self.repo_path), "--days", "30", "--limit", "0")
+        self.assertIn("orca-root", {row["session"] for row in by_repo})
+
+        by_second = self.run_sessions("list", "--cwd", str(second_repo), "--days", "30", "--limit", "0")
+        self.assertEqual([row["session"] for row in by_second], ["orca-root"])
+        self.assertEqual(
+            os.path.normcase(os.path.abspath(by_second[0]["cwd"])),
+            os.path.normcase(os.path.abspath(str(second_repo))),
+        )
+
+        by_second_children = self.run_sessions("list", "--cwd", str(second_repo), "--days", "30", "--limit", "0", "--children")
+        self.assertEqual({row["session"] for row in by_second_children}, {"orca-root", "orca-child"})
 
 
 if __name__ == "__main__":

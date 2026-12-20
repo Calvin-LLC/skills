@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -20,22 +20,30 @@ const CANDIDATES = [
 	"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
 ];
 
-function findChrome() {
+function isFile(path) {
+	try {
+		return statSync(path).isFile();
+	} catch {
+		return false;
+	}
+}
+
+export function findChrome() {
 	const wanted = process.env.CHROME_BIN;
 	if (wanted) {
-		if (!existsSync(wanted)) throw new Error(`browser not found: ${wanted}`);
+		if (!isFile(wanted)) throw new Error(`browser not found: ${wanted}`);
 		return wanted;
 	}
 	const dirs = (process.env.PATH ?? "").split(delimiter).filter(Boolean);
 	for (const name of CANDIDATES) {
 		if (name.includes("/") || name.includes("\\")) {
-			if (existsSync(name)) return name;
+			if (isFile(name)) return name;
 			continue;
 		}
 		for (const dir of dirs) {
 			for (const ext of process.platform === "win32" ? [".exe", ".cmd", ""] : [""]) {
 				const full = join(dir, name + ext);
-				if (existsSync(full)) return full;
+				if (isFile(full)) return full;
 			}
 		}
 	}

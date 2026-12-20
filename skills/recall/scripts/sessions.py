@@ -212,6 +212,13 @@ def antigravity_events(path):
             yield 'result', tool, text_of(r.get('content')), err, cid, ts
 
 
+def primary_cwd(paths):
+    for p in paths:
+        if '/orca/chat-scratch/' not in norm(p):
+            return p
+    return paths[0] if paths else ''
+
+
 def antigravity_meta(root):
     cwds, parents = {}, {}
     db = os.path.join(root, 'conversation_summaries.db')
@@ -225,13 +232,25 @@ def antigravity_meta(root):
                 if uris:
                     try:
                         parsed = json.loads(uris)
-                        if isinstance(parsed, list) and parsed:
-                            cwds[cid] = uri_to_path(parsed[0])
+                        if isinstance(parsed, list):
+                            paths = []
+                            seen = set()
+                            for u in parsed:
+                                p = uri_to_path(u)
+                                k = norm(p)
+                                if p and k not in seen:
+                                    seen.add(k)
+                                    paths.append(p)
+                            if paths:
+                                cwds[cid] = paths
                     except ValueError:
                         pass
-            for cid, parent in con.execute('SELECT conversation_id, parent_id FROM conversation_parents'):
-                if parent and cid not in parents:
-                    parents[cid] = parent
+            try:
+                for cid, parent in con.execute('SELECT conversation_id, parent_id FROM conversation_parents'):
+                    if parent and cid not in parents:
+                        parents[cid] = parent
+            except sqlite3.Error:
+                pass
         except sqlite3.Error:
             pass
         finally:
@@ -241,8 +260,10 @@ def antigravity_meta(root):
     if os.path.isfile(history):
         for r in rows(history):
             cid, ws = r.get('conversationId'), r.get('workspace')
-            if cid and ws and cid not in cwds:
-                cwds[cid] = ws
+            if cid and ws:
+                existing = cwds.setdefault(cid, [])
+                if norm(ws) not in {norm(p) for p in existing}:
+                    existing.append(ws)
 
     def root_of(cid):
         cur, seen = parents.get(cid, ''), {cid}
@@ -256,8 +277,8 @@ def antigravity_meta(root):
 
     roots = {cid: root_of(cid) for cid in parents}
     for cid, rid in roots.items():
-        if cid not in cwds and rid in cwds:
-            cwds[cid] = cwds[rid]
+        if not cwds.get(cid) and cwds.get(rid):
+            cwds[cid] = list(cwds[rid])
     return cwds, roots
 
 
@@ -270,7 +291,35 @@ def antigravity_sessions(root):
         sid = rel.split('/', 1)[0]
         parent = roots.get(sid, '')
         yield {'harness': 'antigravity', 'session': sid, 'parent': parent, 'child': bool(parent), 'when': os.path.getmtime(path),
-               'cwd': lambda s=sid: cwds.get(s, ''), 'events': lambda p=path: antigravity_events(p), 'path': path}
+               'cwd': lambda s=sid: primary_cwd(cwds.get(s, [])), 'cwds': lambda s=sid: cwds.get(s, []),
+               'events': lambda p=path: antigravity_events(p), 'path': path}
+
+
+def orca_antigravity_sessions(root):
+    try:
+        names = sorted(os.listdir(root))
+    except OSError:
+        return
+    for name in names:
+        sub = os.path.join(root, name)
+        if os.path.isdir(os.path.join(sub, 'brain')):
+            yield from antigravity_sessions(sub)
+
+
+def orca_agy_roots():
+    candidates = []
+    appdata = os.environ.get('APPDATA')
+    if appdata:
+        candidates.append(os.path.join(appdata, 'orca', 'agy-sessions'))
+    candidates.append(os.path.join(HOME, 'Library', 'Application Support', 'orca', 'agy-sessions'))
+    candidates.append(os.path.join(env_dir('XDG_CONFIG_HOME', '.config'), 'orca', 'agy-sessions'))
+    seen, found = set(), []
+    for path in candidates:
+        key = norm(os.path.abspath(path))
+        if key not in seen and os.path.isdir(path):
+            seen.add(key)
+            found.append(path)
+    return found
 
 
 # --- discovery: each yields a session dict ------------------------------------
@@ -314,6 +363,8 @@ def stores():
         brain = os.path.join(root, 'brain')
         if os.path.isdir(brain):
             found.append(('antigravity', brain, lambda r=root: antigravity_sessions(r)))
+    for root in orca_agy_roots():
+        found.append(('antigravity', root, lambda r=root: orca_antigravity_sessions(r)))
     return found
 
 
@@ -337,9 +388,17 @@ def select(args):
     picked.sort(key=lambda s: -s['when'])
     out = []
     for s in picked:
-        s['cwd'] = s['cwd']()
-        if want_cwd and not norm(s['cwd']).startswith(want_cwd):
-            continue
+        if 'cwds' in s:
+            paths = s['cwds']()
+            s['cwd'] = primary_cwd(paths)
+        else:
+            s['cwd'] = s['cwd']()
+            paths = [s['cwd']] if s['cwd'] else []
+        if want_cwd:
+            matched = next((p for p in paths if norm(p).startswith(want_cwd)), None)
+            if matched is None:
+                continue
+            s['cwd'] = matched
         out.append(s)
         if args.limit and len(out) >= args.limit:
             break
