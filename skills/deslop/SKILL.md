@@ -1,84 +1,85 @@
 ---
 name: deslop
-description: Use for a code hygiene or cleanup audit that measures complexity, nesting, length, duplicates, dead code, type escapes, and formatter drift against numeric ceilings, and to format source files or fix their layout (lines that wrap too early, types scattered between functions); not for naming or design taste, and moving files is tidy.
+description: Use for a code hygiene or cleanup audit that measures complexity, nesting, length, duplicates, dead code, type escapes, formatter drift, and semantic code quality (ownership, efficiency, bounds) against numeric ceilings and the engineering standard, and to format source files or fix their layout; moving files, sprawl cleanup, and pre-commit diff sweeps are tidy.
 license: MIT
 ---
 
 # Deslop
 
-Quantitative hygiene audit for C, C++, PHP, JavaScript, TypeScript, Python, and Go, measured the same way in each. `references/languages.md` holds what differs by language. Default is audit and report; change code only when the user asks.
+Quantitative and AI-semantic code-quality audit for C, C++, PHP, JavaScript, TypeScript, Python, and Go, measured consistently across each. `references/languages.md` holds per-language commands and defaults. Default is audit and report; change code only when asked.
 
 ## Ceilings and metrics
 
-| Metric | Ceiling | Over the ceiling | Target |
+| Metric | Ceiling | Over ceiling | Target |
 |---|---|---|---|
-| **Cyclomatic complexity (CCN)** | < 15 per function | FAIL | Control-flow branching |
-| **Cognitive complexity** | <= 15 per function | REVIEW | Nested logic; a flat dispatcher scores low here and high on CCN |
+| **Cyclomatic (CCN)** | < 15 / fn | FAIL | Control-flow branching |
+| **Cognitive** | <= 15 / fn | REVIEW | Nested logic (flat dispatchers score low) |
 | **Nesting depth** | < 4 levels | REVIEW | Conditionals and loops |
-| **Parameters per function** | < 5 | REVIEW | Long signatures |
-| **Lines of code per file** | < 500 | REVIEW | Broad modules |
-| **Function length** | <= 200 lines; list the ten longest | REVIEW | Functions that do several jobs |
-| **Redundant code** | 0 exact duplicate clusters at a stated minimum clone size | FAIL | Pasted clones |
-| **Near-miss clones** | None; list the clusters | REVIEW | Copies with renamed identifiers, changed literals, or a few edited lines |
-| **Dead code** | 0 unused functions, exports, and files | FAIL | Exported or private dead paths |
-| **Dependencies** | 0 declared but unused, 0 imported but undeclared | FAIL | Manifest and imports that disagree |
-| **Silent error handlers** | 0 empty handlers, 0 discarded errors | REVIEW | Failures dropped unreported |
-| **Type escapes** | 0 | FAIL in TypeScript or under the repo's own strict setting; else REVIEW | The untyped type or an unchecked cast |
-| **Suppressions** | 0 comments that switch a checker off | REVIEW | Findings hidden, not fixed |
-| **Lint findings** | 0 under the repo's linter config, or the language's zero-config checker | FAIL | "no standard" where neither exists |
-| **Formatter drift** | 0 files the formatter would change under the repo's own config | FAIL | "no standard" when the repo has no formatter config |
-| **Line wrapping** | 0 early wraps, 0 lines over the repo's width | REVIEW | A signature or call split across lines that fits on one |
-| **File layout** | 0 declarations outside their section | REVIEW | Imports, constants, and types scattered between functions |
-| **Dense control flow** | 0 nested conditional operators, 0 unbraced bodies on their own line | REVIEW | Branches a reader can miss; braces by language |
-| **Test coverage** | The repo's own coverage gate when it defines one; otherwise N/A | FAIL | Paths the gate covers |
+| **Parameters** | < 5 / fn | REVIEW | Long signatures |
+| **File LOC** | < 500 | REVIEW | Broad modules |
+| **Function length** | <= 200; list top 10 | REVIEW | Multi-job functions |
+| **Exact clones** | 0 clusters (stated min size) | FAIL | Pasted clones |
+| **Near-miss clones** | None; list clusters | REVIEW | Renamed/edited copies |
+| **Dead code** | 0 unused fns, exports, files | FAIL | Exported or private dead paths |
+| **Dependencies** | 0 unused or undeclared | FAIL | Manifest vs imports mismatch |
+| **Silent errors** | 0 empty catches / discarded errors | REVIEW | Failures dropped unreported |
+| **Type escapes** | 0 | FAIL in TS or strict repo config; else REVIEW | Untyped type or unchecked cast |
+| **Suppressions** | 0 checker-disabling comments | REVIEW | Findings hidden, not fixed |
+| **Lint findings** | 0 (repo or zero-config linter) | FAIL | "no standard" when neither exists |
+| **Formatter drift** | 0 files changed by formatter | FAIL | "no standard" without formatter config |
+| **Line wrapping** | 0 early wraps, 0 wide lines | REVIEW | Call/signature split that fits on one line |
+| **File layout** | 0 out-of-section declarations | REVIEW | Scattered imports, constants, types |
+| **Dense control flow** | 0 nested ternaries, 0 unbraced bodies | REVIEW | Missable branches; braces by language |
+| **Test coverage** | Repo's own gate, else N/A | FAIL | Gated paths |
 
-Code that runs at file scope (a PHP page, a script body) is one function named `<file scope>` and meets the same ceilings.
+File-scope code (PHP page, script body) is one function named `<file scope>` under the same ceilings. REVIEW marks judgment calls; REVIEW alone never mandates code edits.
 
-REVIEW marks a convention with no measured cutoff, or a finding that needs a person to judge intent. List the offenders. A REVIEW finding alone is never a reason to change code.
+## AI-semantic code-quality audit
 
-Deslop counts and does not judge risk. Whether a silent handler loses an error that matters, or a dependency is safe to pull, is for the **harden** skill.
+After the mechanical pass, `read skill://tidy/references/engineering-standard.md` and read the highest-churn and hottest first-party files directly to audit:
+
+- **Semantic duplicates:** distinct functions/modules re-implementing the same rule, parser, retry, or validation that clone matchers miss.
+- **Hot-path efficiency:** `O(N^2)` nested scans replaceable by a map/index/sort, N+1 I/O in loops, avoidable loop allocations, pointer-chasing layouts.
+- **Ownership, RAII, and globals:** resources (memory, files, locks, sockets, transactions, OS handles) lacking scope-bound release on every exit path, ambiguous raw owning handles, hidden mutable globals.
+- **Composition and boundaries:** deep inheritance over composition, single-implementation interfaces, scattered booleans instead of closed state enums, platform/transport/ORM types leaking into core logic.
+- **Explicit bounds and errors:** unbounded loops, queues, buffers, retries, or recursion; silent error swallowing and dead "just in case" fallbacks.
+
+Report semantic findings in their own table (`file:line`, rule family, observed proof, minimal fix). Security risk assessment belongs to the **harden** skill.
 
 ## Behavior
 
-Needs a shell: run the measurement yourself. Never delegate it to a read-only subagent; it cannot run the tools and can only hand-count.
+Needs a shell: run measurements yourself; never delegate tool runs to a read-only subagent.
 
-- Measure every file in those languages, the repo's own scripts included. Another language is "not measured" unless the repo's own linter covers it.
-- Exclude vendor directories (`node_modules/`, `vendor/`, `dist/`, `build/`) and generated, embedded-data, and third-party files. Decide by content, not name, and list the excluded files in the report.
-- A metric that reports 0 is not PASS until you confirm the tool ran and its column is populated; otherwise report "not measured".
-- With no coverage gate, recommend no tests to raise coverage.
-- Report duplicates as clusters above a minimum clone size, production code apart from tests and fixtures. Search the whole repo for uses of an exported symbol before calling it dead.
-- Order each metric's worst offenders by commits to the file in the last six months, most first.
-- Record the version of every tool that ran.
+- Run native linters, formatters, typecheckers, dead-code tools, and dependency checkers as the primary mechanical pass; use `scripts/measure.py` to fill cross-language complexity, nesting, early-wrap, and layout rows.
+- Measure every first-party file in those languages, repo scripts included. Other languages are "not measured" unless a repo linter covers them.
+- Exclude vendor dirs (`node_modules/`, `vendor/`, `dist/`, `build/`) and generated, embedded-data, and third-party files by content, not name; list exclusions.
+- Confirm a tool actually ran before reporting 0 as PASS; else report "not measured". Recommend no tests when no coverage gate exists.
+- Separate production duplicate clusters from tests/fixtures. Search the whole repo for uses before calling an export dead.
+- Sort worst offenders by 6-month commit churn (most first) and record tool versions.
 
 ## Format and layout
 
-- **The repo's standard wins.** Measure against its formatter config and its coding-standard doc, and pass its line width to the script. Never move a repo that has a width or style to another one.
-- **No formatter config:** report "no standard" and propose the language's baseline and width from `references/languages.md`. Write the config only when the user asks. `gofmt` has no config, so Go drift is always measured.
-- **Formatters keep early wraps:** `gofmt` and PHP-CS-Fixer never rejoin lines and the others keep some, so take that count from the script.
-- **One order per file:** imports, constants, types, then functions. Declarations of one kind sit together. File-scope code never sits between two functions.
-- **What bends the order:** a declaration follows what it depends on; a type's methods and constructor stay with it; a constant or type only one function uses may sit inside that function. Each rule per language: `references/languages.md`.
-- **Comments** belong to the **no-comments** skill. Count none here; run that skill when the user asks for a full cleanup.
+- **Repo standard wins.** Measure against its formatter config and coding-standard doc, passing its width to `measure.py`. Never move a repo off its existing style.
+- **No formatter config:** report "no standard" and propose the baseline/width from `references/languages.md` (write only when asked). `gofmt` drift is always measured.
+- **Early wraps:** take the count from `measure.py`, since `gofmt` and PHP-CS-Fixer never rejoin lines.
+- **Canonical file order:** imports, constants, types, then functions (no file-scope code between functions). Exceptions per language: `references/languages.md`.
+- **Handoffs:** repo sprawl, folder moves, boundary enforcers, and pre-commit diff sweeps -> **tidy**; multi-candidate boundary redesign -> **architect**; comments/docstrings -> **no-comments**.
 
 ## Fixing on request
 
-- Do not refactor a dispatcher or table-driven function for the complexity number alone.
-- Do not split a function, wrap parameters in an object, or split a file only to clear a REVIEW ceiling. Split where the code has a second job you can name, leaf helpers first.
-- Five or more parameters that form one concept become one value passed by name, on internal functions only. Public signatures stay.
-- Flatten nesting with early-return guards only where every exit keeps the same cleanup, locks, and side effects.
-- Before deleting code a tool calls dead, search strings, config files, dynamic imports, reflection, and framework registration for its name. When one of them might reach it, report it and leave it.
-- Merge clones only when they must change together, production clones before test repetition.
-- A format pass is its own change: formatter output and joined early wraps, nothing else. A layout pass moves declarations and edits none.
-- Remove a suppression by fixing the code under it. Keep one only where the platform forces it, naming the single rule it silences.
-- A fix adds no feature, no fallback, and no changed return type.
-- After each fix, run the tests that cover it. Revert the fix when they fail.
+- Do not refactor dispatchers/tables for CCN alone, or split only to clear REVIEW (split where a second nameable job exists, leaf helpers first).
+- Group >=5 related params into one named value on internal functions only; keep public signatures.
+- Flatten nesting with early returns only where every exit preserves cleanup, locks, and side effects.
+- Search strings, configs, dynamic imports, reflection, and registrations before deleting dead code.
+- Merge clones only when they must change together (production before tests). Keep format passes (formatter + joined early wraps) and layout passes (pure moves) separate.
+- Fix the code under a suppression; keep one only when platform-forced, naming the single rule.
+- Add no feature, fallback, or return-type change. Run covering tests after each fix; revert on failure.
 
 ## Tools
 
-- **Every row a parser can measure:** `python <skill folder>/scripts/measure.py <first-party paths>`, with `--width` when the repo sets a line width. It prints each count over its ceiling with offenders ordered by commits, the ten longest functions, a count per rule split by language, and the names and files nothing else mentions. `--json <file>` writes every function and finding; `--top <n>` lists more; `--exclude <text>` skips paths. Exit code 2 means "not measured". Files under `parse errors` are approximate.
-- **Duplicates, dead code, dependencies, lint findings, formatter drift:** `references/languages.md` has the command for each language. Where a prerequisite is missing (no manifest, no entry points), report that tool "not measured" and the script's unreferenced names and files as candidates.
-
-A tool that is missing, or that fails to run, gives "not measured" for its metrics, with the install command in the report. Never replace it with a hand count or an estimate presented as a measurement.
+- **Primary (native linters, formatters, typecheckers, clones, dead code, deps):** `references/languages.md` lists commands. Report missing prerequisites as "not measured" and list `measure.py` unreferenced names/files as candidates.
+- **Supplemental parser metrics:** `python <skill folder>/scripts/measure.py <first-party paths>` (`--width`, `--json <file>` in the OS temp directory, `--top <n>`, `--exclude <text>`). Exit 2 = "not measured". Missing/failed tools -> "not measured" + install command, never hand-counts.
 
 ## Report
 
-One table: metric, ceiling, measured, verdict (PASS, FAIL, REVIEW, "no standard", or "not measured"), worst offenders (file:line). Below it, the standard each format and layout verdict was measured against, the tool versions, and the excluded files.
+Mechanical table (`metric | ceiling | measured | verdict | worst offenders (file:line)`), AI-semantic findings table, format/layout standard used, tool versions, and excluded files.

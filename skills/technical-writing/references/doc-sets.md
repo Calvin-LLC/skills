@@ -2,7 +2,7 @@
 
 ## Directory mode
 
-Every `README.md` under the directory gets one pass, in the Workflow order from `SKILL.md`. Shared facts that repeat across files (install, usage) get inventoried once and checked per file. Report one row per file: files changed, lines before/after, facts preserved/dropped.
+Every `README.md` under the directory gets one pass, in the Workflow order from `references/readme-audit.md`. Shared facts that repeat across files (install, usage) get inventoried once and checked per file. Report one row per file: files changed, lines before/after, facts preserved/dropped.
 
 ## Tiers when the scope is every doc
 
@@ -21,7 +21,7 @@ Tell sweeps across many files are scripted, not hand-edited. Rules that keep the
 - Read and write bytes (`open(f,'rb').read().decode('utf-8')`) so CRLF files keep their endings, then confirm `git diff --stat` shows equal insertions and deletions.
 - Toggle on lines starting with three backticks and skip everything inside fences. Code and shell comments keep their punctuation.
 - Replace in order: a lone em dash in a table cell becomes a hyphen, an em dash at end of line becomes a comma, one before a capital becomes a period, the rest become commas.
-- Headings need their own pass (` — ` becomes `: `) because the sentence rules read wrong in a title. List heading hits separately before editing.
+- Headings need their own pass (an em dash surrounded by spaces becomes `: `) because the sentence rules read wrong in a title. List heading hits separately before editing.
 - Re-scan afterwards outside fences and print any survivor with file and line.
 
 After each rewrite run `python3 <skill dir>/scripts/doc_sweep.py --root <repo> README.md docs/*.md`. It flags dashes, curly quotes, semicolons, banned words, sentences over 34 words, repeated words, table rows whose column count differs from the header, and backtick paths that exist nowhere in the repo. Fix every hit, or confirm it is a false alarm (a generic filename such as `manifest.json`, or a gitignored file). Then read the prose itself, because the sweep cannot judge clarity. Cross-doc citations by section name (`docs/vpn.md` "Hard rule") must survive: grep the other docs for `("` citations and keep those headings verbatim. When a worker rewrites a doc, steer it with additions the moment you remove content elsewhere that the worker's doc now has to carry (a state table dropped from the status doc goes into the doc that owns the subsystem).

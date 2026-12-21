@@ -30,11 +30,11 @@
     {"id": "cleanup-4", "kind": "cleanup", "expect": ["deslop"],
      "prompt": "src/ is hard to read: signatures chopped across four lines and a struct declared halfway down every file. clean up the formatting and the ordering"},
 
-    {"id": "docs-1", "kind": "docs", "expect": ["readme-clean", "technical-writing"],
+    {"id": "docs-1", "kind": "docs", "expect": ["technical-writing"],
      "prompt": "update the readme so it matches what the code does now"},
     {"id": "docs-2", "kind": "docs", "expect": ["technical-writing"],
      "prompt": "write docs for the pricing module"},
-    {"id": "docs-3", "kind": "docs", "expect": ["readme-clean"], "also_ok": ["unslop", "declauding", "technical-writing"],
+    {"id": "docs-3", "kind": "docs", "expect": ["technical-writing"], "also_ok": ["unslop", "declauding"],
      "prompt": "clean up the README, it reads like ai wrote it"},
 
     {"id": "prose-1", "kind": "prose", "expect": ["unslop"],

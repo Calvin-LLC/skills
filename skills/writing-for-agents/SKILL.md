@@ -1,6 +1,6 @@
 ---
 name: writing-for-agents
-description: "Manual only. Load it when the user names this skill or types /writing-for-agents, to author or prune the content of a skill, AGENTS.md, SOUL.md, or a brief. Not for installing or syncing skills, nor for prose style edits."
+description: "Manual only. Load it when the user names this skill or types /writing-for-agents, to author, audit, or prune agent-facing prose (skills, AGENTS.md, SOUL.md, briefs), replace enforceable rules with checks, and ablate survivors. Not for installing or syncing skills, nor for prose style edits."
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 The same levers make a skill, an `AGENTS.md`, a brief and a doc behind a pointer predictable: the agent takes the same process on every run.
 
-When authoring or editing a skill, read `references/skill-mechanics.md` for frontmatter, auto-routable versus hidden invocation, cross-skill reachability, and router skills.
+When authoring or editing a skill, read `references/skill-mechanics.md` for frontmatter, auto-routable versus hidden invocation, cross-skill reachability, and router skills. For a top-down prose audit (replacing mechanically enforceable rules with code, types, lints, or checks and pruning surviving text by blinded ablation), read `references/ablation-audit.md`.
 
 ## Context pointers
 

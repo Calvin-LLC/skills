@@ -30,7 +30,7 @@ Only when the user says "to an opus session" (or otherwise asks you to run the
 review). Run it in `bash` from the leak-checked brief:
 
 ```
-omp -p --model <model> --thinking high --no-tools --no-session --mode json --no-skills --no-rules --no-context-files "Review the attached architecture brief and answer its Ask section. Work only from the brief." @.arch/brief-<topic>.md > .arch/<reviewer>-out.jsonl
+omp -p --model <model> --thinking high --no-tools --no-session --mode json --no-skills --no-rules --no-context-files "Review the attached architecture brief and answer its Ask section. Work only from the brief." @<state-dir>/brief-<topic>.md > <os-temp>/<reviewer>-out.jsonl
 ```
 
 `<model>` is `opus` for "an opus session", otherwise the model the user names.
@@ -42,7 +42,7 @@ this repo's instructions out of its context.
 whose `message.role` is `assistant` carries the reply in the `text` blocks of
 `message.content`, the model id in `message.model` and the cost in
 `message.usage.cost.total`. Write the reply text to
-`.arch/<reviewer>-reply.md` and read it in full before
+`<state-dir>/<reviewer>-reply.md` (under `~/.agents/state/arch-export/<repo-slug>/`, keeping raw JSONL in the OS temp directory) and read it in full before
 summarizing. Report the model id and the cost. Relay the reviewer's stated
 assumptions as unverified items, and recheck its arithmetic against the brief's
 own numbers. Nothing from the reply is applied until the user picks items; the

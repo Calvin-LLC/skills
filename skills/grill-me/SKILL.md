@@ -1,13 +1,13 @@
 ---
 name: grill-me
-description: Use for grill me, interrogate, which approach, challenge this, stress-test this plan, steer. Asks one non-jargon fork question, grills a plan's hidden decisions, or runs a multi-model design review. Not for rewording or explaining.
+description: "Use for grill me, interrogate, which approach, challenge this, stress-test this plan, steer, or an async questionnaire when blocked on another person's knowledge. Asks a non-jargon fork question, grills a plan's hidden decisions, or runs a multi-model review. Not for explaining."
 ---
 
 # Grill me
 
 Three jobs: ask a fork, grill a plan, or review the work. Default for all is proceed. Do not invent a fork.
 
-Do not use for how it works (the **how** skill, whose critique mode covers architecture of existing code) or why it exists (the **why** skill). If the invocation asks to explain or go deeper, answer directly or load **how**.
+Do not use for how it works or why it exists (the **how** skill, whose critique mode covers architecture and history mode covers motivation). If asked to explain or go deeper, answer directly or load **how**.
 
 ## Ask
 
@@ -79,4 +79,4 @@ An answer that lives only in the chat is lost at the next compaction, and the ne
 
 When they say interrogate, the design is contested, or you are about to ship a change that still has a real fork in it, read `references/review.md` and run its five steps: scope, intent, spawn read-only reviewers on different models with `task`, synthesize, judge. Do not auto-apply anything.
 
-After Ask, Grill, or Review, ship. If they asked for a plan, the **writing-plans** skill. If a decision is blocked on knowledge only someone else holds, the **to-questionnaire** skill. Otherwise, if the **poteto-mode** skill is installed, match one of its playbooks.
+After Ask, Grill, or Review, ship. If they asked for a plan, the **writing-plans** skill. If blocked on knowledge only another person holds, read `references/questionnaire.md`. Otherwise, if **poteto-mode** is installed, match a playbook.

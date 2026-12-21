@@ -14,7 +14,7 @@ The deliverable is the brief. When the ask reads like a fix or debug request, wr
 ## Rules
 
 - **No leaks.** No source code, identifiers, paths, URLs, string literals, schema field names, or business logic. Pseudocode only, with generic, underscore-free names. Structural bounds (buffer sizes, entry caps, record widths) and measured sizes are required evidence, not leaks; the banned literals are tree constants: magic values, offsets, signatures, hardcoded addresses. Hardware by capability (year class, capacity), never vendor or model.
-- **Your own artifacts leak too.** Never name a sibling brief, the `.arch/` path or the alias-map file in the brief; write "a companion brief covers the rest" and "the alias map is kept separately".
+- **Your own artifacts leak too.** Never name a sibling brief, the state directory path (`~/.agents/state/arch-export/...` or `.arch/`), or the alias-map file in the brief; write "a companion brief covers the rest" and "the alias map is kept separately".
 - **Roles instead of names.** `OrderService` becomes `Component A (write-heavy aggregator)`. Keep the alias map local and never emit it: keys are role names, values the real file/symbol names that translate the reply back. Phrase role lines differently from the values, or the alias check fails on your own prose.
 - **Measure before writing; never estimate a number.** Every claim carries a measurement or the label "hypothesis". Recompute every derived percentage.
 - **Fix the brief, never loosen the redaction.** Advice that doesn't fit usually means the data shape was described wrong. A distinctive algorithm or domain rule is itself sensitive: generalize it to its complexity-relevant shape.
@@ -35,8 +35,8 @@ The deliverable is the brief. When the ask reads like a fix or debug request, wr
 6. **Constraints:** latency and memory budget, hardware, consistency needs, non-goals ("no new infra unless measured").
 7. **Pain:** what is slow, flaky, or hard to change, with symptoms.
 8. **Honest boundary:** what is claimed versus not: which numbers are measured and which are inference (fact / inference / placeholder), failures (count per class, what retry recovered, what survived), scope limits, what the validation proves versus assumes. Each item ends with the conclusion a consumer must not draw.
-9. **Leak check.** Build a token file, one token per line: curated domain vocabulary, each identifier whole, plus every alias-map value; curation and triage in `references/leak-check.md`. Run `scripts/leak_check.py` from this skill's folder: `python <skill folder>/scripts/leak_check.py --draft <brief> --tokens <tokens> --aliases <aliases.json> --hits-out <hits.txt>`. On FAIL, classify each hit. A real leak: reword the draft. Noise: add a `hit<TAB>reason` line to a noise file and pass it with `--noise`. Alias-value and own-artifact hits are never noise. Re-run with `--baseline <previous hits file>` until PASS. ERROR means the sweep is broken, not that the draft is clean.
-10. **Emit.** List `.arch/` first. Default files are `.arch/brief.md` and `.arch/aliases.json`; when another session owns them, write `brief-<topic>.md` / `aliases-<topic>.json` instead. Create the alias map with a no-clobber write. Write the brief from the template with the Ask appended verbatim. When missing, add `.arch/` to the ignore file of every git root that can see it: the alias map must never reach a remote. For a targeted ask (fix these defects, a mechanism or detection question, hardware or placement), put a scope paragraph above the verbatim block naming the items and the option space to enumerate; section shapes: `references/brief-variants.md`.
+9. **Leak check.** Build a token file in the OS temp directory (one token per line: curated domain vocabulary, whole identifiers, plus every alias value; `references/leak-check.md`). Run `python <skill folder>/scripts/leak_check.py --draft <brief> --tokens <tokens> --aliases <aliases.json> --hits-out <hits.txt>` (keep ephemeral `tokens.txt` and `hits.txt` in the OS temp directory). On FAIL, reword real leaks and record noise (`hit<TAB>reason`) via `--noise`; alias-value and own-artifact hits are never noise. Re-run with `--baseline <previous hits file>` until PASS. ERROR means a broken sweep, never clean.
+10. **Emit.** Keep persistent outputs outside git under `<state-dir> = ~/.agents/state/arch-export/<repo-slug>/` (never create `.arch/` or edit the target repo's `.gitignore`). List `<state-dir>` first; default to `brief.md` and `aliases.json` (or `brief-<topic>.md` / `aliases-<topic>.json` when another session owns them), creating the alias map with no-clobber. Write the brief with the Ask verbatim; for targeted asks add a scope paragraph per `references/brief-variants.md`.
 
 ## Brief template
 
@@ -46,7 +46,7 @@ The deliverable is the brief. When the ask reads like a fix or debug request, wr
 ## Hot data structures (table: role, cardinality, growth, distribution, R/W, access)
 ## Hot algorithms (role, pseudocode, complexity, N, measured cost)
 ## Measurements (anonymized)
-## Honest boundary — what is claimed, and what is not
+## Honest boundary: what is claimed and what is not
 ## Constraints and non-goals
 ## Pain points
 ## Ask (verbatim to the reviewer)
@@ -66,7 +66,7 @@ You have no repo access. Work only from this brief.
 Do not ask for code. Do not suggest new infrastructure without a measured reason.
 ```
 
-For a search-capable reviewer (e.g. Perplexity), also append verbatim: `(For this run: survey the current best-known tools/libraries/approaches per area — searches allowed; cite benchmarks or specs where they exist, and flag quality/latency tradeoffs.)`
+For a search-capable reviewer (e.g. Perplexity), also append verbatim: `(For this run: survey the current best-known tools/libraries/approaches per area; searches allowed; cite benchmarks or specs where they exist, and flag quality/latency tradeoffs.)`
 
 ## Hand-off
 

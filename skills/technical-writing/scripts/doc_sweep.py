@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-"""Mechanical doc checks after a rewrite: writing tells, long sentences, broken tables, repeated words, dead backtick paths.
-
-usage: doc_sweep.py [--root REPO] FILE.md [FILE.md ...]
-exit 1 when anything is flagged. Fenced code is skipped. It cannot judge clarity, so read the prose too.
-"""
 
 import argparse
 import os

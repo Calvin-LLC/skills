@@ -44,7 +44,7 @@ Verify each unit before starting the next instead of batching checks at the end.
 
 ## Phase D: Keep the audit trail
 
-Log the run via the **show-me-your-work** skill, one canonical TSV with a row per decision and per unit, evidence as links. Put the trail where the reviewer will read it: a tracked path on the default branch when confidence has to be shown, otherwise say where it lives. Prefer evidence produced by committed scripts so a reviewer can re-run it.
+Log the run via `read skill://show-me-your-work/SKILL.md`, one canonical TSV with a row per decision and per unit, evidence as links. Put the trail where the reviewer will read it: a tracked path on the default branch when confidence has to be shown, otherwise say where it lives. Prefer evidence produced by committed scripts so a reviewer can re-run it.
 
 ## Long runs under a standing goal
 

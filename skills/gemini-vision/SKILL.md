@@ -1,7 +1,8 @@
 ---
 name: gemini-vision
-description: "Use when inspecting or reviewing UI screenshots, mockups, diagrams, or wireframes for layout, hierarchy, readability, or visual bugs. Not for pixel or color analysis of camera or capture images, nor for routine text edits."
+description: "Manual only. Inspect or review UI screenshots, mockups, diagrams, or wireframes with a vision model via review.mjs and check contrast with wcag.mjs."
 license: MIT
+disable-model-invocation: true
 ---
 
 # Visual inspection and review (`gemini-vision`)

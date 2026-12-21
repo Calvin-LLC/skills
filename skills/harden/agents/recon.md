@@ -72,7 +72,7 @@ Checkout completeness: record sparse checkouts (tracked files omitted from the w
 
 ## Output
 
-Write `.tmp/harden/recon/profile.json` and check it with `node <skill-dir>/scripts/validate-recon.cjs .tmp/harden/recon/profile.json`. Sink entries are repository-relative paths; a `:line` suffix is allowed. If the caller asks for a different reply shape, return that shape and leave the packet in the file.
+Write `<run-dir>/recon/profile.json` and check it with `node <skill-dir>/scripts/validate-recon.cjs <run-dir>/recon/profile.json`. Sink entries are repository-relative paths; a `:line` suffix is allowed. If the caller asks for a different reply shape, return that shape and leave the packet in the file.
 
 ```json
 {

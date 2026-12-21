@@ -1,15 +1,10 @@
----
-name: readme-clean
-description: "Use when asked to clean up, optimize, rewrite, or de-slop a README: rewrites it plain and concise, checks every claim against the repo, and proves no technical fact was dropped."
----
-
-# README clean
+# README and doc audits
 
 Rewrite a README so a tired engineer understands it in one pass. The deliverable is prose a human wrote on purpose, not a template. Preserve every technical fact. Kill every AI tell.
 
 ## Load first
 
-Read the **unslop** skill before editing. Its pattern list is the checklist. This skill adds the README workflow on top and does not restate the patterns.
+Read the **unslop** skill before editing. Its pattern list is the checklist. This reference adds the README audit workflow on top and does not restate the patterns.
 
 ## Scope
 
@@ -40,10 +35,10 @@ Rules for every scope:
    - A path with no findable replacement stays in the doc with a plain note that it is missing and where it used to live. Do not delete the pointer and do not invent a new one.
    - Never write a secret's value into a tracked doc. Put it in a gitignored env file (confirm with `git check-ignore -v <file>`), add a tracked `*.env.example` with the key and no value, and document only the variable name and the script that reads it. Then grep the tree and `git log -S` for the value and report any hit with the value masked.
 3. **Check structure.** A README needs, in roughly this order: what it is (one paragraph), install, usage with real examples, and anything the reader must not do. Sections beyond that earn their place by being read by someone. Delete empty boilerplate sections: a badges row with no badges, "Contributing" with no process, "Roadmap" with one done item. Do not add sections the project does not need.
-4. **Rewrite.** Apply the unslop checklist. The patterns that pay most in a README are active voice with a named actor, the mechanism instead of the feeling ("evidence-driven" says nothing, "audits X and reports findings" does), one idea per sentence, sentence-case headings, and no em dashes. Two README rules on top:
+4. **Rewrite.** Apply the **unslop** skill checklist. The patterns that pay most in a README are active voice with a named actor, the mechanism instead of the feeling ("evidence-driven" says nothing, "audits X and reports findings" does), one idea per sentence, sentence-case headings, and no em dashes. Two README rules on top:
    - Describe every file in a layout block. A bare filename in a tree tells the reader nothing.
    - Code examples stay untouched unless they reference something that does not exist.
-5. **Fact audit.** Diff old against new. For each item in the inventory from step 1, confirm it appears in the rewrite (possibly reworded). Report any that dropped and why. A dropped fact is a bug in the rewrite, not a style choice.
+5. **Sweep and fact audit.** Run `python3 <skill dir>/scripts/doc_sweep.py --root <repo> <files>` to flag writing tells, long sentences, broken table rows, and dead backtick paths. Diff old against new. For each item in the inventory from step 1, confirm it appears in the rewrite (possibly reworded). Report any that dropped and why. A dropped fact is a bug in the rewrite, not a style choice.
 6. **Self-audit.** Ask: "What makes this obviously AI generated?" Fix remaining tells. Then ask: "Could this paragraph appear unchanged in another project's README?" If yes, it says nothing about this project. Cut it or make it specific.
 
 ## Report

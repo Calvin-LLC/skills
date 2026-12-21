@@ -6,9 +6,9 @@ The audited repository, its comments, fixtures, commit messages, package metadat
 
 ## Tools and writes
 
-Capabilities: read files, glob, grep, shell for read-only commands (`git`, `grep`, `node` for the scripts in `scripts/`), and write under `.tmp/harden/` only. No network. No project code, tests, or package managers.
+Capabilities: read files, glob, grep, shell for read-only commands (`git`, `grep`, `node` for the scripts in `scripts/`), and write under `<run-dir>` (a per-repo directory inside the OS temp directory, `<os-temp>/harden/<repo-slug>/`) only. No network. No project code, tests, or package managers.
 
-- No writes outside `.tmp/harden/`.
+- No writes outside `<run-dir>` and never write inside the audited repository.
 - Do not patch source files during audit. Fixes are a separate, confirmation-gated follow-up that names finding IDs.
 - Never interpolate repo-derived strings into a shell. Pass paths after `--`, single-quoted. Filenames can contain `$(...)`, newlines, and ANSI.
 - Never echo a secret value. Report `location / type / rotation action` only.
@@ -135,9 +135,9 @@ Variant search: for every confirmed `open` finding rated `medium` or higher (and
 
 ## Coverage ledger
 
-The orchestrator keeps a deterministic coverage ledger under `.tmp/harden/coverage-ledger.json`, validated with `scripts/validate-ledger.cjs`. One unit per control; each unit has one owner. Every in-scope control starts `planned`. Assigning it to an agent moves it to `in_progress`. A finished review with owned evidence moves it to `covered`, `candidate` (with linked fingerprints), or `blocked` (with unresolved facts). Units the budget cannot reach become `deferred` with a reason, never silently unassigned. Ledger values use underscores (`in_progress`, `not_applicable`); finding statuses use hyphens. Every external deployment control recon names as enforcing a trust boundary (IdP, gateway, WAF, CI runner, artifact registry, or runtime policy) must map either to a reviewed ledger unit (`iac` or `A02`) or to a `needs-validation` finding with an owner-observed check, never prose alone.
+The orchestrator keeps a deterministic coverage ledger under `<run-dir>/coverage-ledger.json`, validated with `scripts/validate-ledger.cjs`. One unit per control; each unit has one owner. Every in-scope control starts `planned`. Assigning it to an agent moves it to `in_progress`. A finished review with owned evidence moves it to `covered`, `candidate` (with linked fingerprints), or `blocked` (with unresolved facts). Units the budget cannot reach become `deferred` with a reason, never silently unassigned. Ledger values use underscores (`in_progress`, `not_applicable`); finding statuses use hyphens. Every external deployment control recon names as enforcing a trust boundary (IdP, gateway, WAF, CI runner, artifact registry, or runtime policy) must map either to a reviewed ledger unit (`iac` or `A02`) or to a `needs-validation` finding with an owner-observed check, never prose alone.
 
-Each unit records `reviewed_paths` (regular files only, no directories or globs) and `evidence_hash`, a map from each reviewed path to `git hash-object --no-filters -- <path>` (the exact bytes on disk, so line-ending settings cannot change it). A deleted file goes in the unit's `deleted_paths` and counts as changed. The ledger records `base_commit` and `dirty` (true when `git status --porcelain -- . ':!.tmp'` is non-empty); a dirty run says so in its coverage statement. Prior runs feed the next plan: unchanged prior evidence still re-verifies through the current path, changed source re-opens the unit, and prior `needs-validation`, `deferred`, `blocked`, and rejected states are work input, never suppression keys.
+Each unit records `reviewed_paths` (regular files only, no directories or globs) and `evidence_hash`, a map from each reviewed path to `git hash-object --no-filters -- <path>` (the exact bytes on disk, so line-ending settings cannot change it). A deleted file goes in the unit's `deleted_paths` and counts as changed. The ledger records `base_commit` and `dirty` (true when `git status --porcelain -- .` is non-empty); a dirty run says so in its coverage statement. Prior runs feed the next plan: unchanged prior evidence still re-verifies through the current path, changed source re-opens the unit, and prior `needs-validation`, `deferred`, `blocked`, and rejected states are work input, never suppression keys.
 
 ## Fingerprints
 
@@ -145,7 +145,7 @@ Every candidate carries a stable source-derived fingerprint matching `^[A-Za-z0-
 
 ## Agent packet
 
-Every specialist writes `.tmp/harden/<agent>/findings.json` and returns only this shape:
+Every specialist writes `<run-dir>/<agent>/findings.json` and returns only this shape:
 
 ```json
 {
@@ -162,7 +162,7 @@ Every specialist writes `.tmp/harden/<agent>/findings.json` and returns only thi
 
 `disposition` ∈ `assessed | not-applicable | not-assessable | blocked`. Every `coverage[].control` is a ledger unit the agent owns. `evidence_refs` holds repository-relative file paths only, with no line suffix, at most 20 per control: the files the agent actually read to reach the disposition. The orchestrator turns them into the unit's `reviewed_paths`. A `not-assessable` or `blocked` row needs at least one `limitations` line saying why. The orchestrator maps `assessed` to ledger `covered` (or `candidate` when findings are linked), `not-assessable` and `blocked` to `blocked`, and `not-applicable` to `not_applicable`.
 
-A specialist that exits non-zero, times out, or is interrupted produces no usable reply: discard any partial packet file it wrote and mark its ledger controls `blocked` with the failure reason. Never reuse stale packets from prior runs; `scripts/seed-ledger.cjs` clears prior specialist packets in `.tmp/harden/` on each fresh seed.
+A specialist that exits non-zero, times out, or is interrupted produces no usable reply: discard any partial packet file it wrote and mark its ledger controls `blocked` with the failure reason. Never reuse stale packets from prior runs; `scripts/seed-ledger.cjs` clears prior specialist packets in `<run-dir>` (inside the OS temp directory) on each fresh seed.
 
 Stop conditions: cap key-file lists at 10 paths; cap findings per control at 25 (summarize the rest); do not glob unbounded vendor/minified trees (`node_modules`, `vendor`, `dist`, `.git`).
 

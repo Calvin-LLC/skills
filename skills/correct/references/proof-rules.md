@@ -1,0 +1,9 @@
+# Proof verification rules
+
+Apply these rules whenever landing a fix and proving a check in `SKILL.md`:
+
+- **Prove the fix landed.** A fix you cannot find in the file was never applied. In the same call as the edit, search for the old construct (zero hits) and the new one (a hit), then re-run the failing path. Do the same for a fix that a summary credits to an earlier session: the summary is a claim, the file is evidence.
+- **Prove the proof is not vacuous.** Run the OLD rule against the real recorded input and confirm it gives the wrong verdict, then the new rule the right one, both asserted in one script that fails if either half stops holding. Use the verbatim recorded line as the fixture and cite where it came from; a paraphrase drops the one trailing field that made the predicate wrong.
+- **Show both verdicts from the same runner:** PASS on the healthy tree and FAIL on the loaded mistake, asserting the verdict line and the exit status. A silent pass counts only once the must-fail case has fired, because a tool handed input it ignores also exits 0. Capture the status directly, never through a pipe (POSIX `cmd > out 2>&1; rc=$?`; PowerShell `cmd *> out; $rc = $LASTEXITCODE`).
+- **A checker whose parser silently skips what it cannot read passes its own proof.** Reintroducing the past mistake then looks like a clean run, because the old shape no longer parses. Make claim parsers fail-closed (an expected row, claim line, or table cell that does not parse is a failure in its own right) and read the proof's exit code. The run against the past mistake must return non-zero and name the wrong value before the check is trusted.
+- **Untracked or gitignored files have no pre-fix commit.** Reproduce in place: copy the file aside, re-insert the offending line, run the check, restore from the copy, then verify the restore with a zero-hit search for the marker line and a fresh PASS. A failed copy-back leaves the bug in the tree.

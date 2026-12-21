@@ -51,6 +51,7 @@ TRAILING_PUNCT = ".,;:!?"
 THE_RE = re.compile(r"(?<!\w)the(?!\w)", re.IGNORECASE)
 ARTIFACT_PATTERNS = (
     re.compile(r"\.arch[/\\]", re.IGNORECASE),
+    re.compile(r"\.agents[/\\]state[/\\]arch-export[/\\]", re.IGNORECASE),
     re.compile(r"(?<![A-Za-z0-9])brief[\w.-]*\.md(?![\w])", re.IGNORECASE),
     re.compile(r"(?<![A-Za-z0-9])aliases[\w.-]*\.json(?![\w])", re.IGNORECASE),
 )

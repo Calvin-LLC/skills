@@ -30,3 +30,4 @@ Pick auto-routable only when the agent must discover the skill without being ask
 
 - **Split by invocation** only when a distinct leading trigger deserves autonomous discovery on its own and justifies permanent catalog context load. Otherwise keep the branch as a disclosed file inside the parent skill.
 - **Router skills:** when hidden skills multiply past what a person can easily remember, one hidden router skill (or playbook index) can list them and the condition for each, pointing at `/<name>` or `read skill://<name>/SKILL.md`. That trades many small cognitive-load entries for one entry point while keeping zero always-on catalog bloat.
+- **Repo-hygiene and audit skills:** for any skill that inspects, audits, organizes, or cleans a repository, follow `skill://tidy/references/hygiene-template.md`.

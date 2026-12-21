@@ -38,7 +38,7 @@ this to build the token file and to classify what the sweep reports.
   repo tokens. Keep names generic and underscore-free. A schema field name in
   pseudocode is a hard fail regardless of intent.
 - Your own artifacts are real hits: a sibling brief named by filename, the
-  `.arch/` path, the alias-map filename. The noise file cannot clear them.
+  state-directory path (`~/.agents/state/arch-export/` or `.arch/`), and the alias-map filename. The noise file cannot clear them.
 - One edit can swap a token for another and leave the count identical. Re-run
   with the previous hits file as the baseline so each pass classifies only new
   hits.

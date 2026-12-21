@@ -1,6 +1,6 @@
 ---
 name: technical-writing
-description: "Use for /technical-writing or when writing or reviewing docs, RFCs, readmes, PR descriptions, commit messages, or any prose the reader must understand on first read: Diátaxis modes, Google developer style, STE, Global English."
+description: "Use for /technical-writing or when writing, reviewing, updating, auditing, or de-slopping technical docs, READMEs, RFCs, PR descriptions, and commit messages: Diátaxis modes, Google developer style, STE, Global English, and fact-checked README audits."
 ---
 
 # Technical writing
@@ -49,7 +49,7 @@ Don't mix modes: no reference tables inside a tutorial, no hand-holding inside r
 - Don't pre-announce ("we will soon support...") and don't start consecutive sentences with the same phrase.
 - Numbered lists for sequences, bullets for everything else. Introduce a list with a complete sentence. Keep items parallel.
 
-Link text, heading style, UI bold, serial commas, "please", and "simply": read `references/style.md`.
+Link text, heading style, UI bold, serial commas, "please", "simply", and a worked before/after rewrite: read `references/style.md`.
 
 ## Make statements load one at a time (STE rules)
 
@@ -74,22 +74,16 @@ Link text, heading style, UI bold, serial commas, "please", and "simply": read `
 - Call each thing by one name, everywhere. A doc that says "the gate", "the ratchet", and "the budget check" for one thing teaches three things. Don't reword an unchanged sentence between edits either.
 - Skip idioms, colloquialisms, Latin abbreviations, and metaphors. Non-native readers, translators, and agents parse plain constructions best.
 
+## README and doc audits
+
+When cleaning up, rewriting, optimizing, de-slopping, or fact-checking an existing README, doc set, or status page against the live repo, read `references/readme-audit.md` and run `scripts/doc_sweep.py` after the rewrite (`references/doc-sets.md` for directories or multi-file doc sets, `references/page-text.md` for scannable status/caption pages).
+
 ## Voice
 
 - Apply the **unslop** skill to every doc this skill touches. That skill owns the slop-pattern catalog: AI vocabulary, filler, hedging, formatting tells.
 - PR descriptions and commit messages are writing too. Every layer except Diátaxis applies to them. A PR body is a briefing a reviewer reads in under a minute. Link logs, SHA lists, and metric tables instead of pasting them. When drafting a PR body, read `references/pr-body.md`.
 - Product UI strings are not documentation. Use the product's copy guidelines for those.
 - Match the repo's existing snippet indentation. Write real paths. Make every count or tree claim true at the commit that lands it, and include the command that regenerates it.
-
-## Worked example
-
-Before:
-
-> Configuration of the lint warning budget script parameters is performed via warnings.json. Note that it's important to remember that running with --write, which updates the committed budget to reflect the current count, should only be done when lowering it. If exceeded, CI fails.
-
-After:
-
-> `check-warnings` reads the committed budget from `warnings.json` and counts the lint warnings. If the count exceeds the budget, CI fails. Run `check-warnings --write` only to lower the budget.
 
 ## Review checklist
 

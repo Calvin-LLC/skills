@@ -2,6 +2,7 @@
 "use strict";
 
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const {
   priorStatuses,
@@ -173,9 +174,29 @@ function unlinkIfSafeFile(filePath) {
   return true;
 }
 
-function clearStalePackets(outFile) {
+function isInsideDir(parentDir, childDir, strictChild) {
+  let pReal;
+  let cReal;
+  try {
+    pReal = fs.realpathSync.native(path.resolve(parentDir));
+    cReal = fs.realpathSync.native(path.resolve(childDir));
+  } catch {
+    pReal = path.resolve(parentDir);
+    cReal = path.resolve(childDir);
+  }
+  const rel = path.relative(pReal, cReal);
+  if (strictChild && rel === "") return false;
+  return !rel.startsWith("..") && !path.isAbsolute(rel);
+}
+
+function isSafeRunDir(runDir, repoRoot) {
+  if (runDir.split(path.sep).includes(".tmp")) return true;
+  return isInsideDir(os.tmpdir(), runDir, true) && !isInsideDir(repoRoot, runDir, false);
+}
+
+function clearStalePackets(outFile, repoRoot) {
   const runDir = path.dirname(path.resolve(outFile));
-  if (!runDir.split(path.sep).includes(".tmp")) return [];
+  if (!isSafeRunDir(runDir, repoRoot)) return [];
   let dirStat;
   try {
     dirStat = fs.lstatSync(runDir);
@@ -242,7 +263,11 @@ try {
 
   const headRaw = git("rev-parse", "HEAD");
   const head = headRaw ? headRaw.trim() : null;
-  const statusOut = git("status", "--porcelain", "--", ".", ":!.tmp");
+  const runDir = path.dirname(path.resolve(out));
+  const excludeRepoTmp = isInsideDir(root, runDir, false) && runDir.split(path.sep).includes(".tmp");
+  const statusOut = excludeRepoTmp
+    ? git("status", "--porcelain", "--", ".", ":!.tmp")
+    : git("status", "--porcelain", "--", ".");
   const dirty = (statusOut ? statusOut.trim() : "").length > 0;
   const checkout = detectCheckout(root);
 
@@ -285,7 +310,7 @@ try {
   }
 
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  const cleared = clearStalePackets(out);
+  const cleared = clearStalePackets(out, root);
   fs.writeFileSync(out, `${JSON.stringify(ledger, null, 1)}\n`);
   const counts = {};
   for (const u of units) counts[`${u.owner}:${u.status}`] = (counts[`${u.owner}:${u.status}`] || 0) + 1;

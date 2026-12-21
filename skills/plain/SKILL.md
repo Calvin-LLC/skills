@@ -8,6 +8,17 @@ One command, one answer in two parts: first say it in everyday words, then teach
 
 The subject is what the user typed after the command. With nothing typed, it is your last message and the work it reports. Start from their own files, code and words, not a summary.
 
+## Voice and style
+
+Apply these rules across both parts:
+
+- Lead with the answer in sentence 1; skip throat clearing and closing wrap-ups, and end on the last fact.
+- Write clean technical English without mirroring prompt typos or casual slang.
+- Use mostly short, single-point sentences in active voice with plain verbs (`is`, `has`, `fix`, `add`, `run`, `check`), not inflated ones (`serves as`, `underscores`, `highlights`, `showcases`, `leverage`, `seamless`, `pivotal`, `comprehensive`).
+- Prefer concrete mechanisms, real file paths, and full human names over vague abstractions or internal slugs.
+- State tradeoffs in short clauses or parentheses, constraint then action (for example: "keep the queue small (memory is tight), then drop stale jobs").
+- Use light markdown only where it helps scanning: never bold every bullet, never force a table for two or three facts, and use no em dashes or curly quotes.
+
 ## 1. Say it in everyday words
 
 Restate the subject. Drop the jargon, aliases, and codenames; use the real names or describe the thing in words. Say it more simply and concisely, like one person talking to another. When the subject is your last message, end this part with what works now, how it reaches the goal, and the one next step.

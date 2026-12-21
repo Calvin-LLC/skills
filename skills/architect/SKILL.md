@@ -15,7 +15,7 @@ When no change is named yet, run `references/survey.md` first. Start Phase A onc
 
 ## Phase A: Ground the problem
 
-Build a traced model of every system the new code touches: run the **how** skill over those subsystems (critique mode when existing structure is the constraint), and the **why** skill on the existing shape when the design redefines ownership or layering. Naming a file isn't grounding. Skip only for greenfield work with no surrounding system.
+Build a traced model of every system the new code touches: run the **how** skill over those subsystems (critique mode when existing structure is the constraint, and history mode on the existing shape when the design redefines ownership or layering). Naming a file isn't grounding. Skip only for greenfield work with no surrounding system.
 
 Ground with `lsp` first (`definition`, `references`, `symbols`, `diagnostics`) where a language server covers the language, then structural search (`ast-grep` in `bash`, or the `ast_grep` tool when `astGrep.enabled` is on), and text `grep` last, for what those cannot see.
 
@@ -42,10 +42,10 @@ Design it twice: require at least two structurally distinct candidates (whole sh
 
 Before synthesis:
 
-- Screen every candidate against `references/design-red-flags.md`; reject or revise what it flags.
+- Screen candidates against `references/design-red-flags.md`, `skill://tidy/references/engineering-standard.md` (acyclic subsystems, platform quarantine, RAII ownership, composition, bounds, boundary linters), and `skill://tidy/references/layout-standard.md`; reject or revise what they flag.
 - Spot-verify each mechanism a load-bearing tradeoff names against the live function that implements it.
-- Recount from the source every number a candidate leans on, above all one that would become an assertion coupling two independently maintained lists. A runner's count is a self-report.
-- Compare on interface depth: prefer the design that hides more complexity behind a smaller public surface.
+- Recount from source every number a candidate leans on, especially any assertion coupling two maintained lists.
+- Compare on interface depth: prefer hiding more complexity behind a smaller public surface.
 
 Synthesis picks one candidate as the base and grafts only pieces that shrink or preserve the public surface; a merge that grows the surface means the base was wrong. Fill the rationale's "Synthesis decision" with the base, the grafts, and the specific red flag that lost each rejected candidate.
 
@@ -61,9 +61,9 @@ Either way the synthesis can ship as its own "scaffold first" commit; later comm
 
 Replace `not implemented` bodies with code and pseudocode with logic. The sketch is the contract: a deviation is signal to surface, not friction to absorb. If a function needs a parameter the sketch didn't anticipate, ask whether the sketch was wrong, a requirement was missed, or the implementation is overreaching. Planned, scoped breakage during fill-in is fine.
 
-- If the repo has an equivalence gate (golden benchmark, `--check` diff, golden dataset), slice 1 is behavior-preserving code motion that passes it, done with `lsp` `rename` and `rename_file` (`ast_edit` with no language server), not text edits. The new shape lands only after the gate is green.
-- Slice the rest by module boundary: one module or file set per slice, each proven by an end-to-end run of the real path it serves, with no unit or mock test files.
-- Subagents write the code: one `task` item per slice, each owning a disjoint file list, or its own worktree through `isolated: true` when `task.isolation.enabled` is on. You review every diff and run the gates, per `references/dispatch.md`. Writing the implementation yourself is the deviation to justify.
+- If the repo has an equivalence gate (golden benchmark, `--check` diff, golden dataset), slice 1 is behavior-preserving code motion using `lsp` `rename`/`rename_file` (or `ast_edit`), not text edits. Land the new shape only after the gate is green.
+- Slice the rest by module boundary: one module/file set per slice, proven end-to-end on the real path (no unit or mock test files).
+- Subagents write the code: one `task` item per slice with disjoint files (or `isolated: true` when `task.isolation.enabled` is on). Review every diff and run gates per `references/dispatch.md`; justify writing code yourself.
 
 ## Phase E: Scrap when the architecture is wrong
 

@@ -101,15 +101,17 @@ class CleanTreeTests(SprawlCase):
 
 class ClassTests(SprawlCase):
     def test_scratch_dir_tracked_and_untracked(self):
-        repo = self.repo(clean=True, tracked=["_scratch/a.py", "output/result.json"], untracked=["tmp/run.py"])
+        repo = self.repo(clean=True, tracked=["_scratch/a.py", "output/result.json", ".arch/brief.md"], untracked=["tmp/run.py"])
         status, last, full = self.run_sprawl(repo)
         self.verdict((status, last, full), 1, "FAIL")
         self.fires(full, "scratch-dir", "_scratch/")
+        self.fires(full, "scratch-dir", ".arch/")
         self.fires(full, "scratch-dir", "tmp/")
         self.fires(full, "scratch-dir", "output/")
         self.assertIn("1 tracked files", full)
         self.assertIn("1 untracked files, not ignored", full)
-        self.quiet(full, "_scratch/a.py")  # rolled up into the directory finding
+        self.quiet(full, "_scratch/a.py")
+        self.quiet(full, ".arch/brief.md")
 
     def test_scratch_dir_look_alikes_stay_quiet(self):
         repo = self.repo(clean=True)
@@ -118,12 +120,21 @@ class ClassTests(SprawlCase):
         self.verdict(self.run_sprawl(repo), 0, "PASS")
 
     def test_throwaway_names(self):
-        repo = self.repo(clean=True, tracked=["src/app/main_final.py", "src/app/helper.py.bak", "src/probe_x.py"],
+        repo = self.repo(clean=True, tracked=["src/app/main_final.py", "src/app/helper.py.bak", "src/probe_x.py",
+                                              "src/bar-fixed.ts", "draft_v2.md", "src/tmp_probe.py", "src/foo (1).txt"],
                          untracked=["src/tmp.py", "src/app/util_fixed.py"])
         full = self.verdict(self.run_sprawl(repo), 1, "FAIL")
-        for p in ["src/app/main_final.py", "src/app/helper.py.bak", "src/probe_x.py", "src/tmp.py", "src/app/util_fixed.py"]:
+        for p in ["src/app/main_final.py", "src/app/helper.py.bak", "src/probe_x.py", "src/bar-fixed.ts",
+                  "draft_v2.md", "src/tmp_probe.py", "src/foo (1).txt", "src/tmp.py", "src/app/util_fixed.py"]:
             self.fires(full, "throwaway-name", p)
         self.assertIn("next to main.py", full)
+
+    def test_camel_case_and_domain_names_stay_quiet(self):
+        repo = self.repo(clean=True, tracked=[
+            "src/isFinal.ts", "src/toFixed.js", "src/tmpDir.ts", "src/emailDraft.ts",
+            "src/order_draft.py", "scripts/backup_db.sh", "src/probe_health.py",
+        ])
+        self.verdict(self.run_sprawl(repo), 0, "PASS")
 
     def test_throwaway_look_alikes_stay_quiet(self):
         # final_report.py, deep_copy.py, temp_sensor.py, scripts/check_style.py and the test files are in the clean tree
@@ -167,11 +178,12 @@ class ClassTests(SprawlCase):
         self.verdict(self.run_sprawl(repo), 0, "PASS")
 
     def test_report_markdown_outside_docs(self):
-        repo = self.repo(clean=True, tracked=["ANALYSIS_REPORT.md", "src/app/FIX_SUMMARY.md", "src/results.txt"])
+        repo = self.repo(clean=True, tracked=["ANALYSIS_REPORT.md", "src/app/FIX_SUMMARY.md", "src/results.txt",
+                                              "PLAN.md", "NOTES.md", "REVIEW.md", "FIXES.md", "WALKTHROUGH.md", "TODO.md"])
         full = self.verdict(self.run_sprawl(repo), 1, "FAIL")
-        self.fires(full, "report-md", "ANALYSIS_REPORT.md")
-        self.fires(full, "report-md", "src/app/FIX_SUMMARY.md")
-        self.fires(full, "report-md", "src/results.txt")
+        for p in ["ANALYSIS_REPORT.md", "src/app/FIX_SUMMARY.md", "src/results.txt",
+                  "PLAN.md", "NOTES.md", "REVIEW.md", "FIXES.md", "WALKTHROUGH.md", "TODO.md"]:
+            self.fires(full, "report-md", p)
         self.quiet(full, "docs/report.md")
         self.quiet(full, "docs/IMPLEMENTATION_SUMMARY.md")
         self.quiet(full, "README.md")

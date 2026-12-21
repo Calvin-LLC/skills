@@ -12,7 +12,7 @@ import os
 import subprocess
 import sys
 
-DEFAULT_SKIP = ("references/", "backups/", "backend/puppet/", "vendor/", "node_modules/")
+DEFAULT_SKIP = ("references/", "backups/", "vendor/", "node_modules/")
 
 
 def tracked_python(skip):

@@ -1,16 +1,10 @@
 # Trimming skill tokens
 
-For "reduce tokens in the skills" and for removing a behavior from a skill.
+For "reduce tokens in the skills" or removing a behavior from a skill. **Delegate pruning, pointer mechanics, and blinded ablation rules to `read skill://writing-for-agents/SKILL.md` and `read skill://writing-for-agents/references/ablation-audit.md`.**
 
-- Remove a behavior by deleting the sentence that asks for it. Do not add a "never X" line or a
-  reason in its place: the negation costs tokens and plants the idea.
-- Measure bytes and words (`wc -c`, `wc -w`) over the touched files before and after. Report both.
-- Cut what the model already does without the text: intro paragraphs that restate the title,
-  restated rules, generic search steps, evidence checklists, return-format blocks, rationale and
-  history. Keep steps, gates, and output shapes.
-- Prove each cut on one real task before and after. Revert a cut that changes behavior.
-- Skip punctuation swaps (semicolons, dashes): a period plus a capital tokenizes longer.
-- Keep descriptions short. They load every session. Drop words that contradict
-  `disable-model-invocation`.
-- A local skill that diverges from its upstream import is not re-imported wholesale. Port the cut
-  by hand.
+Poteto-mode checks for token trims:
+
+- Remove a behavior by deleting the sentence that asks for it; do not replace it with a "never X" negation.
+- Measure UTF-8 bytes and words before and after over every touched file and report both.
+- Prove each cut on one real task before and after; revert any cut that changes behavior.
+- Port cuts by hand on local skills that diverged from upstream instead of re-importing wholesale.

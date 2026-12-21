@@ -39,7 +39,7 @@ DOC_DIRS = {'docs', 'doc', 'documentation', 'wiki', 'adr', 'adrs', 'rfc', 'rfcs'
             'references', 'reference', 'playbooks', 'playbook', 'guides', 'guide', 'templates', '.github'}
 
 STRONG_SCRATCH = {'scratch', '_scratch', '.scratch', 'tmp', '.tmp', '_tmp', 'temp', '.temp', '_temp',
-                  '.audit', '.sketch', '.sketches', 'sandbox', 'junk', 'trash', '_trash', 'wip',
+                  '.arch', '.audit', '.sketch', '.sketches', 'sandbox', 'junk', 'trash', '_trash', 'wip',
                   'scratchpad', '_old', '.old'}
 WEAK_SCRATCH = {'out', 'output', 'outputs', '_out', '_output', 'log', 'logs', '_logs', 'old',
                 'backup', 'backups', 'bak', 'drafts', '_drafts'}
@@ -47,9 +47,11 @@ PACKAGE_MARKERS = {'__init__.py', 'package.json', 'cargo.toml', 'go.mod', 'pom.x
                    'pyproject.toml', 'setup.py', 'index.js', 'index.ts', 'mod.rs', 'lib.rs'}
 PLACEHOLDERS = {'.gitkeep', '.keep', '.gitignore', 'readme', 'readme.md', 'readme.txt'}
 
-CERTAIN_SUFFIX = {'final', 'fixed', 'bak', 'orig', 'wip', 'tmp', 'draft'}
-SIBLING_SUFFIX = {'copy', 'old', 'new', 'fix', 'latest', 'revised', 'temp', 'backup', 'bkp'}
-THROWAWAY_PREFIX = {'tmp', 'scratch', 'probe', 'junk', 'wip', 'old', 'backup'}
+CERTAIN_SUFFIX = {'final', 'fixed', 'bak', 'orig', 'wip', 'tmp'}
+SIBLING_SUFFIX = {'copy', 'old', 'new', 'fix', 'latest', 'revised', 'temp', 'backup', 'bkp', 'draft'}
+THROWAWAY_PREFIX = {'tmp', 'scratch', 'junk', 'wip', 'old'}
+PROBE_TAIL = re.compile(r'^(?:[a-z]|\d+|tmp\d*|temp\d*|test\d*)$')
+DRAFT_BASES = {'tmp', 'temp', 'scratch', 'junk', 'draft', 'wip'}
 ROOT_PREFIX = {'check', 'fix', 'verify', 'debug', 'repro', 'analyze', 'analyse', 'inspect', 'dump',
                'patch', 'hack', 'try', 'quick'}
 LONE_STEMS = {'tmp', 'temp', 'scratch', 'junk'}
@@ -63,7 +65,9 @@ OUTPUT_DATA_EXTS = {'.txt', '.json', '.csv', '.html'}
 REPORT_TOKENS = {'report', 'reports', 'summary', 'summaries', 'analysis', 'audit', 'findings',
                  'handoff', 'postmortem', 'retrospective', 'investigation', 'progress', 'status',
                  'results', 'recap', 'cleanup', 'implementation', 'verification', 'completion'}
+MD_REPORT_TOKENS = {'plan', 'notes', 'review', 'fixes', 'walkthrough', 'scratch', 'todo'}
 REPORT_EXTS = {'.md', '.mdx', '.txt'}
+MD_REPORT_EXTS = {'.md', '.mdx'}
 DUP_EXTS = {'.py', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.sh', '.bash', '.ps1', '.bat', '.cmd',
             '.md', '.mdx', '.txt', '.json', '.csv', '.yml', '.yaml', '.html', '.css', '.sql', '.rb',
             '.go', '.rs', '.java', '.c', '.cc', '.cpp', '.h', '.hpp', '.log', '.ipynb', '.toml', '.xml'}
@@ -161,7 +165,6 @@ def walk_files(root):
 
 
 def tokens_of(stem):
-    stem = re.sub(r'([a-z0-9])([A-Z])', r'\1_\2', stem)
     return [t for t in re.split(r'[_\-. ]+', stem.lower()) if t]
 
 
@@ -276,18 +279,24 @@ def file_findings(inv, files):
         elif (len(toks) >= 2 and toks[0] in THROWAWAY_PREFIX and ext in ONE_OFF_EXTS
               and stem.lower() != d.rsplit('/', 1)[-1].lower()):
             out.append(('throwaway-name', path, "'%s' prefix marks a throwaway" % toks[0]))
+        elif (len(toks) == 2 and toks[0] == 'probe' and PROBE_TAIL.match(toks[1]) and ext in ONE_OFF_EXTS
+              and stem.lower() != d.rsplit('/', 1)[-1].lower()):
+            out.append(('throwaway-name', path, "'probe' prefix marks a throwaway"))
         else:
             base = base_of(stem)
             if base != stem and (base + ext).lower() in siblings:
                 out.append(('versioned-sibling', path,
                             'next to %s; edit that file instead of keeping a variant' % siblings[(base + ext).lower()]))
+            elif base != stem and base.lower() in DRAFT_BASES and ext in ONE_OFF_EXTS:
+                out.append(('throwaway-name', path, "versioned placeholder name ('%s')" % base.lower()))
         if at_root and len(toks) >= 2 and toks[0] in ROOT_PREFIX and ext in SCRIPT_EXTS:
             out.append(('top-level', path, "one-off script ('%s_' prefix) in the repo root" % toks[0]))
         elif at_root and (ext in OUTPUT_EXTS or name.lower() == 'nohup.out' or
                           (ext in OUTPUT_DATA_EXTS and set(toks) & OUTPUT_TOKENS)):
             out.append(('top-level', path, 'captured output in the repo root'))
-        if ext in REPORT_EXTS and not in_docs and set(toks) & REPORT_TOKENS:
-            out.append(('report-md', path, "report-style note outside a docs folder ('%s')" % sorted(set(toks) & REPORT_TOKENS)[0]))
+        report_hits = set(toks) & (REPORT_TOKENS | MD_REPORT_TOKENS if ext in MD_REPORT_EXTS else REPORT_TOKENS)
+        if ext in REPORT_EXTS and not in_docs and report_hits:
+            out.append(('report-md', path, "report-style note outside a docs folder ('%s')" % sorted(report_hits)[0]))
     flagged = {p for _, p, _ in out}
     runs = {}
     for path in files:

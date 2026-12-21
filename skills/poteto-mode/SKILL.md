@@ -18,10 +18,10 @@ Start every multi-step task with a `todo` list whose first items are the matched
 - Nontrivial multi-step → write the throughput checkpoint (`feature` step 3): four `todo` items, never a file or a single line.
 - Any prose surface, your reply included → the **unslop** skill and **Writing the reply**. Agent-facing prose → `playbooks/authoring-a-skill.md`. Docs, RFCs, readmes, PR descriptions, commit messages → also the **technical-writing** skill.
 - Before commit → **unslop** over the diff and commit message. Before review → the **no-comments** skill over every file you produce, the delegate's diff included.
-- Shipping UI / IDE / CLI → exercise the real surface via the **control skill** (a project verification skill, else `browser` in `eval`; `computer` only when `computer.enabled` is on) plus **gemini-vision** for visuals; CLI/TUI: run the binary in `bash` (`pty: true` for a TUI). Bug fixes: reproduce first on the same surface yourself, unless the `bug-fix` step 1 exception applies.
+- Shipping UI / IDE / CLI -> exercise the real surface via the **control skill** (a project verification skill, else `browser` in `eval`; `computer` only when `computer.enabled` is on) plus `read skill://gemini-vision/SKILL.md` for visuals; CLI/TUI: run the binary in `bash` (`pty: true` for a TUI). Bug fixes: reproduce first on the same surface yourself, unless the `bug-fix` step 1 exception applies.
 - Bugbot or another review bot commented → triage each finding skeptically (fix, dismiss with a concrete reason, or ask) per `skill://babysit/references/bugbot-triage.md`.
 - Broken skill mid-task → fix it in its own commit on `main`; don't block, work around it silently, or open a PR.
-- Long, autonomous, multi-phase, or step-away work ("going to bed", "/loop until X") → a decision trail via the **show-me-your-work** skill; commit it when stakes need an auditable record.
+- Long, autonomous, multi-phase, or step-away work ("going to bed", "/loop until X") -> a decision trail via `read skill://show-me-your-work/SKILL.md`; commit it when stakes need an auditable record.
 
 ## Autonomy
 
@@ -72,7 +72,7 @@ No playbook fits, the effort is large or cross-cutting, or the user steps away t
 - **visual-parity.** Pixel-exact UI equivalence: matching two implementations or migrating a styling system.
 - **authoring-a-skill.** Writing or editing a SKILL.md. For cutting skill tokens, also `references/trimming-skills.md`.
 - **eval.** Testing how a skill, structure, or prompt change affects agent behavior before promoting it.
-- **babysit.** A status request about an existing PR the user named ("babysit this", "get it green", "address the bugbot comments", "check on PR X"). Never triggered by finishing a feature. A push to `main` with CI is the after-push watch in `committing-on-main`. An explicit babysit request with no PR (watch a push, a deploy, main CI) also loads the **babysit** skill as a second playbook.
+- **babysit.** A status request about an existing PR ("babysit this", "get it green", "address the bugbot comments", "check on PR X") or an explicit request to watch a push to `main`. Delegates to `skill://babysit/SKILL.md`.
 - **shipping.** The user named an existing PR or PR stack and asked to land or ship it.
 - **autonomous-run.** One long task driven to a predicate without stopping ("run until done", "/loop until X").
 - **orchestrate.** A standing multi-day project handed to one coordinator: many sequential commits on `main`, dozens of subagents, minimal human turns. Work one agent can finish within the session is `autonomous-run`.

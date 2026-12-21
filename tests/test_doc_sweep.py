@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-DOC_SWEEP = Path(__file__).resolve().parents[1] / "skills" / "readme-clean" / "scripts" / "doc_sweep.py"
+DOC_SWEEP = Path(__file__).resolve().parents[1] / "skills" / "technical-writing" / "scripts" / "doc_sweep.py"
 
 
 class DocSweepTest(unittest.TestCase):
@@ -15,7 +15,7 @@ class DocSweepTest(unittest.TestCase):
         for rel in (
             "claude/CLAUDE.md",
             ".github/workflows/checks.yml",
-            "skills/readme-clean/scripts/doc_sweep.py",
+            "skills/technical-writing/scripts/doc_sweep.py",
         ):
             target = self.tmp / rel
             target.parent.mkdir(parents=True, exist_ok=True)

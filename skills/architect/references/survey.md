@@ -15,7 +15,7 @@ Run `scripts/hotspots.py --root <repo>` from this skill's folder. It reads git h
 
 Read its first line: the window, commits read, commits skipped as bulk. Under 20 usable commits the rates are anecdotes: widen `--days` or say the history is too thin and fall back to reading. `ERROR` means the scan did not run, not that the repo is clean.
 
-When the repo already has an analyzer for its language (a dependency-graph or cycle checker, a duplicate finder, a dead-code tool), run it and add its rows. In-file complexity, duplication and dead code belong to the **deslop** skill.
+When the repo already has an analyzer for its language (a dependency-graph or cycle checker, a duplicate finder, a dead-code tool, or a stack boundary enforcer from `skill://tidy/references/engineering-standard.md`), run it and add its rows. Also screen hotspot structure against `skill://tidy/references/layout-standard.md` (acyclic domain/subsystem folders, thin entrypoints, quarantined platform edges). In-file complexity, duplication and dead code belong to the **deslop** skill.
 
 ## 2. Read before you believe
 

@@ -1,6 +1,6 @@
 ---
 name: how
-description: Use when asked how a subsystem, feature, or flow works, where it lives, or what owns it, including whether it is implemented yet or what is architecturally wrong with it. For why it exists, use the why skill.
+description: "Use when asked how a subsystem, feature, or flow works, where it lives, what owns it, whether it is implemented, what is architecturally wrong with it, or why code exists, why a choice was made, regressions, and postmortems (citing git and gh)."
 ---
 
 # How
@@ -12,6 +12,7 @@ Modes:
 - **Explain** (default).
 - **Status audit**: the question also asks whether it exists ("has this been implemented?", "is it in the SDK?", "still reference-only?").
 - **Critique**: the user asks for architectural issues, problems, or improvements.
+- **History (why)**: the user asks why code exists, why a choice was made, regressions, or postmortems.
 
 ## Explain
 
@@ -73,3 +74,26 @@ A header, API table, or helper proves an interface, never an implementation. Whe
 3. **Lead judgment.** You are a pragmatic lead, not an aggregator. Sort findings into the **grill-me** skill's buckets: **Act on** (worth fixing now), **Consider** (real, cost/benefit unclear), **Noted** (valid, low priority), **Dismissed** (wrong, missing context, or style preference).
 
 Present the explanation first, then the critique verdict below it. The explanation must stand on its own for a reader who only wants to understand the system.
+
+## History (why)
+
+Explain why something was done. Read the history. Quote it. If the record is silent, say so.
+
+Explain mode covers runtime and structure. History mode is motivation. Do not infer intent from code shape.
+
+```bash
+git blame -L <start>,<end> <file>
+git log --follow -p -- <file>
+git log --oneline -20 -- <file>
+git log -S<symbol> --oneline
+gh pr list --search <sha> --state merged
+```
+
+Blame shows the last touch, not the origin; `git log -S<symbol>` finds the commit that added or removed it, and `gh pr list --search <sha>` finds the PR. Use `read pr://<n>`, `read pr://<n>/diff` (`/diff/<i>`, `/diff/all`), and `grep` on `pr://<n>/...` for PR threads and diffs. Default to git and PRs; open tickets, docs, chat, metrics, or error tools only when already in the session and git is not enough.
+
+Answer with:
+
+- **Question.** What we are explaining.
+- **Evidence.** Commit, PR, or message, quoted, with a citation.
+- **Inference.** Labeled as inference. Never mixed into evidence.
+- **Gaps.** What we looked for and did not find.

@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { SafeOpenError, readJson, show } = require("./lib/check.cjs");
 
-const usage = "usage: node render-report.cjs --dir <.tmp/harden dir> --project <name> [--out <REPORT.md>] [--validators-ran]";
+const usage = "usage: node render-report.cjs --dir <harden run dir> --project <name> [--out <REPORT.md>] [--validators-ran]";
 const args = process.argv.slice(2);
 let dir = null;
 let project = null;

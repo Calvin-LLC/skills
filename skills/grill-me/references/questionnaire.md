@@ -1,9 +1,4 @@
----
-name: to-questionnaire
-description: Use when blocked on knowledge another person holds (a lead, a client, a reviewer) and you need it pulled out async; writes a questionnaire to hand them. Not for questions you can answer by running or reading something.
----
-
-# To questionnaire
+# Async questionnaire
 
 Turn something the user can't answer alone into a **questionnaire**: a Markdown document they hand to one person to fill in async, or work through together in a meeting. The recipient holds knowledge the user lacks; the questionnaire pulls it out of them.
 
@@ -15,7 +10,7 @@ Turn something the user can't answer alone into a **questionnaire**: a Markdown 
 
 2. **What do you need back?** In one question-tool exchange, get the specific decisions or facts the user can't resolve alone and needs from this person. If the user can't name them, propose a list from context and confirm it. Done when you have a concrete list of what the user must walk away able to do or decide.
 
-3. **Write the questionnaire.** Draft questions aimed at the gap from steps 1–2, following the document structure below. Write it to `to-questionnaire-<slug>.md` (slug from the topic) outside the repo (the OS temp directory), or ask where; never into the current directory when that is a repo. Report the path. Done when the file exists and every item the user named in step 2 is covered by a question.
+3. **Write the questionnaire.** Draft questions aimed at the gap from steps 1-2, following the document structure below. Write it to `questionnaire-<slug>.md` (slug from the topic) outside the repo (the OS temp directory), or ask where; never into the current directory when that is a repo. Report the path. Done when the file exists and every item the user named in step 2 is covered by a question.
 
 ## Document structure
 
@@ -49,4 +44,4 @@ _Why this matters: <one line, only where the question could be misread or invite
 A closing catch-all: anything we didn't ask that we should know?
 ```
 
-Every question is one idea, never compound, with an empty `>` line beneath it for the answer. A question whose answer you could get by running code or reading a file does not belong here — that is your job, not the recipient's.
+Every question is one idea, never compound, with an empty `>` line beneath it for the answer. A question whose answer you could get by running code or reading a file does not belong here: that is your job, not the recipient's.

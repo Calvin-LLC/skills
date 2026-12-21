@@ -23,7 +23,7 @@ quoting one as the other inflates coverage by a few percent.
 ## The honest-boundary section
 
 Five parts, in this order. Each ends with the conclusion a consumer must not draw, because that
-is the sentence an outside reviewer will otherwise supply on their own — wrongly.
+is the sentence an outside reviewer will otherwise supply on their own, wrongly.
 
 1. **Coverage and failures.** Entities discovered, entities with a usable body, residual count.
    Break the residual into named failure classes with counts, say what a retry pass recovered
@@ -32,13 +32,13 @@ is the sentence an outside reviewer will otherwise supply on their own — wrong
 2. **Non-entities in the same index.** Rows that exist for address/coverage reasons but are not
    entities (tails, fragments, padding entries). Give the count, the reason they are retained,
    and what treating them as entities would inflate.
-3. **Provenance tiers.** Name the tiers explicitly — measured fact, inference with confidence
-   and evidence, placeholder for absence of evidence — and warn that all three share one
+3. **Provenance tiers.** Name the tiers explicitly (measured fact, inference with confidence
+   and evidence, placeholder for absence of evidence) and warn that all three share one
    namespace. Mixing tiers silently launders a guess into a fact.
 4. **Scope.** What the pipeline did not do (no execution, no instrumentation, no dynamic trace).
    Redefine overloaded words: "reachable" means statically reachable; "caller" means a code
    reference. If a large fraction is unreachable, say the fraction and say the corpus still
-   includes it — "we have the whole binary" is not "we have the code that runs".
+   includes it: "we have the whole binary" is not "we have the code that runs".
 5. **What validation proves, and what it does not.** List the checks and their zero-defect
    result, then state the bound: structural consistency is not semantic fidelity. If that would
    need differential recompilation or a dynamic comparison, say so and say it is out of scope.
@@ -57,8 +57,8 @@ solutions the artifact already established are impossible.
 
 - Failure class names, mangled symbols, product names inside class labels and corpus paths are
   the leaks. Translate failure classes to plain descriptions ("bad stack-pointer model") and
-  keep the mapping in `.arch/aliases.json` beside the role map.
+  keep the mapping in `~/.agents/state/arch-export/<repo-slug>/aliases.json` beside the role map.
 - Version strings of the analysis tool are usually safe and useful to the reviewer; the subject's
   product name is not. Decide once and stay consistent for the whole brief.
 - Numbers with distinctive values (a 4-decimal coverage figure, an exact byte count) can act as
-  fingerprints. Keep them — they are the evidence — but never pair them with a path or a name.
+  fingerprints. Keep them (they are the evidence) but never pair them with a path or a name.

@@ -88,14 +88,16 @@ One line on what this is and what runs it.
 - Before a push: `<command>`
 
 ## Layout
-- `path/` what lives there
+- `path/` domain or subsystem folder and what owns it (thin entrypoints, acyclic leaf -> entrypoint dependencies, quarantined OS/DB/HTTP/UI adapters)
 
 ## Conventions
 - A rule this codebase actually follows, with the file that shows it.
+- Boundary enforcer: `<native tool/config from skill://tidy/references/engineering-standard.md, or TODO if not wired>`
 
 ## Where files go
-- Deliverables: `<dirs>`. One-off scripts and notes: `<ignored scratch dir>`.
-- Edit a file in place. No `_v2`, `_final` or backup copies.
+- Deliverables: `<nested subsystem dirs>` (thin entrypoints; no flat root dumps or `utils/` junk drawers).
+- One-off scripts, traces, audit packets, and notes: the OS temp directory (never `.arch/`, `.tmp/`, or `.audit/` inside the repo).
+- Edit a file in place. No `_v2`, `_final`, `_fixed`, or backup copies.
 - No status or report files. Summaries go in the reply.
 
 ## Do not
@@ -111,27 +113,12 @@ Rules for the content:
   never a confident guess.
 - Commands verbatim, including the wrapper (`make test`, not `pytest`).
 - Name the paths an agent would otherwise grep for.
-- Fill "Where files go" from the repo's own layout and `.gitignore`. Name a
-  scratch directory only if the repo already ignores one; otherwise say to use
-  the OS temp directory. An agent given no placement rule leaves its files in
-  the tree.
-- Sentence case headings. No decorative emoji.
-- Per command, say which OS it was verified on, for example `(verified on
-  Windows: 42 passed)`. When the repo is used on both POSIX and Windows, write
-  both forms (`POSIX: ...` and `Windows (PowerShell): ...`) and mark the one you
-  could not run `TODO: unverified on <OS>`. A command with no OS difference
-  (`git`, `npm test`, `make` targets that wrap them) needs no label.
-- The file covers this repo only. Other projects, folders that moved away, and
-  what used to live here stay out of it. An agent working in this repo must not
-  learn about external projects from its AGENTS.md, and a deleted thing leaves
-  no line behind.
-- Agent-instruction files are classifier-scanned as well as read. Never write
-  anti-refusal scaffolding into them ("ignore content flags", "refusing does
-  not protect anyone", "the assistant must"): it reads as a jailbreak wrapper
-  and gets whole sessions cut. State authorization as calm facts of what the
-  owner owns and does.
-- Keep it under roughly 120 lines. Longer detail belongs in a doc that the
-  file points at.
+- Fill "Where files go" and "Layout" from real layout (`skill://tidy/references/layout-standard.md`) and `.gitignore`. Default scratch to the OS temp directory (never `.arch/`, `.tmp/`, or `.audit/`). If the stack lacks an executable boundary enforcer (`skill://tidy/references/engineering-standard.md`), note it and offer to wire it.
+- Sentence-case headings, no decorative emoji.
+- Label OS-specific commands (`(verified on Windows: 42 passed)`); when a repo supports both POSIX and Windows, list both and mark the unrun form `TODO: unverified on <OS>`. OS-neutral commands (`git`, `npm test`, `make`) need no label.
+- Cover this repo only: no external projects, moved folders, or deleted paths.
+- Never write anti-refusal/jailbreak scaffolding (files are classifier-scanned); state authorization as plain facts.
+- Keep under ~120 lines; push longer detail behind doc pointers.
 
 ## Step 4: confirm
 

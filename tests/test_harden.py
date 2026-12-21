@@ -235,7 +235,7 @@ class HardenPipelineCase(unittest.TestCase):
 
     def test_happy_path_full_pipeline(self):
         repo, head = self.create_repo()
-        run_dir = os.path.join(repo, ".tmp", "harden")
+        run_dir = os.path.join(self.tmp, "harden-happy")
         profile_path = self.write_json(run_dir, "recon/profile.json", make_profile())
         ledger_path = os.path.join(run_dir, "coverage-ledger.json")
         report_path = os.path.join(run_dir, "REPORT.md")
@@ -322,7 +322,7 @@ class HardenPipelineCase(unittest.TestCase):
         stat = os.stat(app_path)
         os.utime(app_path, (stat.st_atime + 10, stat.st_mtime + 10))
 
-        run_dir = os.path.join(repo, ".tmp", "harden")
+        run_dir = os.path.join(self.tmp, "harden-hostile")
         profile_path = self.write_json(run_dir, "recon/profile.json", make_profile())
         ledger_path = os.path.join(run_dir, "coverage-ledger.json")
 
@@ -350,7 +350,7 @@ class HardenPipelineCase(unittest.TestCase):
         os.makedirs(outside, exist_ok=True)
         self.run_git(repo, ["config", "core.worktree", outside])
         profile_path = self.write_json(self.tmp, "profile.json", make_profile())
-        ledger_path = os.path.join(repo, ".tmp", "harden", "coverage-ledger.json")
+        ledger_path = os.path.join(self.tmp, "harden-worktree", "coverage-ledger.json")
 
         r = self.run_node(SEED_LEDGER, [profile_path, "--out", ledger_path, "--root", repo], cwd=repo)
         self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -397,7 +397,7 @@ class HardenPipelineCase(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("symlink", r.stdout.lower())
 
-        run_dir = os.path.join(repo, ".tmp", "harden")
+        run_dir = os.path.join(self.tmp, "harden-symlink")
         profile_path = self.write_json(run_dir, "recon/profile.json", make_profile())
         ledger_path = os.path.join(run_dir, "coverage-ledger.json")
         self.assertEqual(
@@ -572,7 +572,7 @@ class HardenPipelineCase(unittest.TestCase):
         self.run_git(repo, ["sparse-checkout", "set", "src", "assets"])
         self.assertFalse(os.path.exists(os.path.join(repo, "hidden", "secret.js")))
 
-        run_dir = os.path.join(repo, ".tmp", "harden")
+        run_dir = os.path.join(self.tmp, "harden-gaps")
         profile_path = self.write_json(run_dir, "recon/profile.json", make_profile())
         ledger_path = os.path.join(run_dir, "coverage-ledger.json")
         report_path = os.path.join(run_dir, "REPORT.md")
@@ -643,7 +643,7 @@ class HardenPipelineCase(unittest.TestCase):
         self.run_git(self.tmp, ["-c", "protocol.file.allow=always", "clone", "--depth", "1", origin_url, shallow])
         head = self.run_git(shallow, ["rev-parse", "HEAD"])
 
-        run_dir = os.path.join(shallow, ".tmp", "harden")
+        run_dir = os.path.join(self.tmp, "harden-shallow")
         profile_path = self.write_json(run_dir, "recon/profile.json", make_profile())
         ledger_path = os.path.join(run_dir, "coverage-ledger.json")
         report_path = os.path.join(run_dir, "REPORT.md")
@@ -683,7 +683,7 @@ class HardenPipelineCase(unittest.TestCase):
 
     def test_missing_packet_and_blocked_unit_surface_in_gaps_and_trace(self):
         repo, head = self.create_repo()
-        run_dir = os.path.join(repo, ".tmp", "harden")
+        run_dir = os.path.join(self.tmp, "harden-partial")
         profile_path = self.write_json(run_dir, "recon/profile.json", make_profile())
         ledger_path = os.path.join(run_dir, "coverage-ledger.json")
         report_path = os.path.join(run_dir, "REPORT.md")
@@ -724,7 +724,7 @@ class HardenPipelineCase(unittest.TestCase):
 
     def test_stale_packets_cleared_on_reseed(self):
         repo, _ = self.create_repo()
-        run_dir = os.path.join(repo, ".tmp", "harden")
+        run_dir = os.path.join(self.tmp, "harden-reseed")
         profile_path = self.write_json(run_dir, "recon/profile.json", make_profile())
         ledger_path = os.path.join(run_dir, "coverage-ledger.json")
 
@@ -743,9 +743,15 @@ class HardenPipelineCase(unittest.TestCase):
             self.assertFalse(os.path.exists(path), f"stale packet was not cleared: {path}")
         self.assertTrue(os.path.isfile(os.path.join(repo, "src", "app.js")))
 
+        repo_packet = self.write_json(repo, "security/findings.json", {"keep": True})
+        repo_ledger = os.path.join(repo, "coverage-ledger.json")
+        r = self.run_node(SEED_LEDGER, [profile_path, "--out", repo_ledger, "--root", repo], cwd=repo)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(os.path.isfile(repo_packet))
+
     def test_prior_ledger_hash_tracking_and_unvalidated_gap(self):
         repo, head = self.create_repo()
-        run_dir = os.path.join(repo, ".tmp", "harden")
+        run_dir = os.path.join(self.tmp, "harden-prior")
         profile_path = self.write_json(run_dir, "recon/profile.json", make_profile())
         ledger_path = os.path.join(run_dir, "coverage-ledger.json")
         report_path = os.path.join(run_dir, "REPORT.md")

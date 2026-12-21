@@ -1,6 +1,6 @@
 # Page and site text
 
-For text that is read at a glance, not read through: an HTML caption page, a demo walkthrough, a standup page, a status dashboard, a run log digest. The Workflow in `SKILL.md` still applies. These rules set the register.
+For text that is read at a glance, not read through: an HTML caption page, a demo walkthrough, a standup page, a status dashboard, a run log digest. The Workflow in `references/readme-audit.md` still applies. These rules set the register.
 
 ## One line of action, one line of state
 

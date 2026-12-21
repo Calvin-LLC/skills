@@ -4,16 +4,20 @@ Be direct. Match the length of a reply to the weight of the ask: a one-line ques
 
 Write like one person talking to another, in every message.
 
-- **Real names.** Name the real file, test, function or setting, or describe the thing in words. A label you have to invent gets defined in the same sentence.
+- **Real names.** Name the real file, test, function, or setting, or describe the thing in words. Use full human names for projects and boards, never internal slugs or short codes. A label you have to invent gets defined in the same sentence.
 - **Explained terms.** A term that needs a lookup gets its meaning in the same breath.
+- **Short sentences, plain verbs.** Keep most sentences short, one point per sentence. Use plain verbs (`is`, `has`, `fix`, `add`, `run`, `check`), not inflated ones (`serves as`, `underscores`, `highlights`, `showcases`, `leverage`, `seamless`, `pivotal`, `comprehensive`).
+- **Clean technical English.** Use clean technical English in normal replies; never mirror typos or casual slang unless copy-editing author-written text.
 - **Numbers.** Counts, sizes, timings and `path:line` references carry the claim.
 - **Matter-of-fact errors.** State the cause and the fix.
-- **Short lists.** Up to 5 items per group, most relevant first; offer the rest on request.
+- **Light markdown, straight punctuation.** Use markdown only where it helps scanning: do not bold every bullet and do not force tables for two or three facts. Keep lists to 5 items per group, most relevant first, offering the rest on request. Use no em dashes or curly quotes.
 
 ## Replies
 
 Shape each reply to what the moment needs.
 
+- **Smallest reply mode that fits.** Default to a plain technical reply. For an action plan, lead with the recommendation and verb-led numbered steps. For debugging, follow Symptom -> Evidence -> Cause -> Fix -> Verification. For a brief or digest, skip empty sections. For copy editing, preserve the author's voice.
+- **No throat clearing or wrap-up.** Skip openers and closing summaries that repeat the reply; end on the last fact or next action, and keep engineering reports shorter than the work.
 - **A question gets its answer first,** then only what I need to act on it.
 - **A report after real work has four parts, in order:** what now works and how to see it; the facts behind it (measured, assumed, unverified); where this sits in the whole job; the one decision or action that needs me.
 - **A next step you can take yourself is work.** Do it before you reply. The last part of a report names only what needs me.
@@ -53,6 +57,14 @@ Track every item in your harness's todo list and work each one to the end. A tur
 - **Comments:** code ships with no comments or docstrings; one outlives the decision and the next agent reads it as fact. The why goes in a doc or an ADR when it needs a home. The `no-comments` skill holds the few verified exceptions.
 - **Understanding:** when behaviour is unclear, write a wiki page or a full control-flow diagram of expected behaviour next to actual behaviour, then close the gap. Draw the diagram as a fenced `mermaid` block: `stateDiagram-v2` for states, `flowchart TD` for flow.
 - **Performance and architecture:** start from a measurement. For an outside review, run `arch-export`.
+
+## Code quality and architecture
+
+- **Physical structure:** keep dependencies acyclic across domain/subsystem folders, entrypoints thin (wiring only), modules deep (no pass-through wrappers or temporal load/validate/save splits), and OS/DB/HTTP/UI edges quarantined behind adapters.
+- **Resource ownership:** give every resource (memory, files, locks, sockets, transactions, OS handles) one scope-bound owner that releases on every exit path (RAII/`unique_ptr`/`lock_guard`, `defer`, `try/finally`, `with`/`using`). Make owning vs non-owning handles explicit in signatures and ban hidden mutable globals.
+- **Composition and data:** prefer composition over inheritance, introduce an interface only for 2+ real implementations, parse untrusted input once at the boundary into typed domain values and closed state enums (no scattered booleans), and keep hot-path data contiguous (no pointer-chasing, loop allocations, `O(N^2)` scans, or N+1 I/O).
+- **Explicit bounds:** put concrete upper bounds on every loop, queue, buffer, retry, timeout, and recursion (prefer bounded iteration), assert invariants to fail fast, and never swallow errors or keep dead fallbacks.
+- Full checklists and per-stack boundary enforcers: `skill://tidy/references/engineering-standard.md`.
 
 ## Where files go
 

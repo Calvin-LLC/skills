@@ -1,11 +1,11 @@
 ---
 name: blast-radius
-description: "Find what a change could break outside the diff and prove the one fact it is safe because of by running real code. Use for 'blast radius of X', 'what could this break', or a small diff you do not trust. Use how for what code does, why for motivation."
+description: "Find what a change could break outside the diff and prove the one fact it is safe because of by running real code. Use for 'blast radius of X', 'what could this break', or a small diff you do not trust. Use how for what code does or why it exists."
 ---
 
 # Blast radius
 
-Companion to `how` and `why`. `how` says what the code does, `why` says why it is shaped that way, blast radius says what it breaks somewhere else. Listing callers is a one-second grep and is not the job. The job is the breakage grep will not show.
+Companion to `how`. `how` explains what the code does and why it is shaped that way; blast radius says what it breaks somewhere else. Listing callers is a one-second grep and is not the job. The job is the breakage grep will not show.
 
 ## Do not trust your own writeup
 
@@ -23,7 +23,7 @@ Step 4 is usually one small `eval` cell that imports the library the app ships a
 
 ## Steps
 
-1. Read the change: the diff, the symbols it adds, changes and deletes, and what it now does differently, including what the diff does not spell out. Pull the PR and commits with `why`.
+1. Read the change: the diff, the symbols it adds, changes and deletes, and what it now does differently, including what the diff does not spell out. Pull the PR and commits with `how` history mode.
 2. Find the one fact it is safe because of (for example "this call only drops already-dead cache entries"). If it holds, most risky cases clear at once. Spend your time here, not on a long list of maybes.
 3. Look where grep stops, with the narrowest tool that answers:
    - `lsp` for exact answers. `references` lists every caller of a changed symbol. `definition` lands in the dependency's own code, so read the source of the library you call there, at its pinned version, with any local patch.

@@ -34,17 +34,7 @@ Give the work a home next to the code: `formal/<machine-name>/` per machine, `fo
 
 ## Phase 1. Inventory the machines
 
-List every state machine the code already has, named or not: state that changes over time under more than one actor or call site. Search first for the signs: status or phase enums, clusters of boolean lifecycle flags, locks and atomics, retry loops, timers and expiry, multi-step transactions, callbacks, and empty or catch-all error handlers. Then read for these kinds:
-
-- sessions, leases, claims, ownership, and reclaim after exit or expiry
-- install, provision, publish, and completion reporting
-- queues, retries, timeouts, generations, and quarantine
-- reference counts, suspend counts, and borrowed-resource hand-off
-- caches, residency windows, and dual views of the same bytes
-- approval, payment, and upload flows with a partial-failure path
-- membership, failover, and reconfiguration
-- restart and recovery from saved state after a crash
-- two versions of the code or the data format running at once
+List every state machine the code already has, named or not: state that changes over time under more than one actor or call site. Search first for status or phase enums, clusters of boolean lifecycle flags, locks and atomics, retry loops, timers and expiry, multi-step transactions, callbacks, and empty or catch-all error handlers, then scan the recurring machine families in `references/inventory-catalog.md`.
 
 For each machine write one line: the actors, the state it owns, the files that own it, and the promise in one sentence, such as "a card is charged at most once". Take the promise from what was intended: the docs, the API contract, the tests, and what callers rely on. Then record what the code does. When the two disagree, or nothing states the intent, the code does not define the promise: record a decision for the operator.
 
