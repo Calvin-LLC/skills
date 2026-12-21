@@ -87,6 +87,12 @@ One line on what this is and what runs it.
 - Run it: `<command>`
 - Before a push: `<command>`
 
+## Specialized tools
+| When | Command |
+|---|---|
+| C++/MSVC build, `/analyze`, include boundaries | `<unified check command>` (read `skill://cpp-build/SKILL.md` for manual setup) |
+| Static analysis / boundary lint / profiler / `everystate` | `<verified command or TODO>` |
+
 ## Layout
 - `path/` domain or subsystem folder and what owns it (thin entrypoints, acyclic leaf -> entrypoint dependencies, quarantined OS/DB/HTTP/UI adapters)
 

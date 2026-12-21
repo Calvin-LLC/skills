@@ -40,7 +40,7 @@ Then call a skill by name:
 
 ## Included skills
 
-The repository holds 37 skills (25 auto-routable, 12 manual-only).
+The repository holds 38 skills (25 auto-routable, 13 manual-only).
 
 ### Custom skills
 
@@ -56,6 +56,7 @@ The repository holds 37 skills (25 auto-routable, 12 manual-only).
 | `arch-import` | Check the outside reviewer's reply against the real code, run the bakeoff locally, apply the cheap safe wins, and end with a decision ledger and build order. |
 | `writing-plans` | Write an implementation plan from a specification before touching code. |
 | `commit` | Git commit rules: one major feature per commit on `main`, a one-line message with no body, and no push until the change is proven locally. |
+| `cpp-build` | Manual only. Audit or wire zero-token C++ and MSVC build guardrails (CMake target isolation, `/W4` `/analyze` `/sourceDependencies`, unified check entrypoint, and include boundary checks) into a repository. |
 | `init` | Manual only. Build or refresh a repository's `AGENTS.md`, running each candidate command before writing it down. |
 | `tidy` | Repository hygiene, nested layout, and pre-commit diff sweeps against the canonical engineering standard: fast diff-scoped mode for pre-commit review, and full-repo mode pairing read-only mechanical pre-flight (`sprawl.py`, `hotspots.py`, native linters in the OS temp directory) with three parallel AI-semantic audit passes and ordered, pinned apply waves. Houses the engineering standard, layout standard, and 6-part repo-hygiene skill template. |
 
