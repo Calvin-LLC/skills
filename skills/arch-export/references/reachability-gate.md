@@ -38,7 +38,7 @@ worst_grp = max(seen.values())
 ```
 
 `collided` is the hard floor: those inputs are identical before your code runs.
-`worst_grp` says how badly — a group of 9 inputs collapsing to one value means
+`worst_grp` says how badly: a group of 9 inputs collapsing to one value means
 nine distinguishable things became one.
 
 ## Splitting the error by cause
@@ -47,8 +47,8 @@ For each input the current logic accepts, classify its loss:
 
 | Cause | Meaning | Fixable by tuning? |
 |---|---|---|
-| Same-output | Its value was already shared with another input | No — gone before the gate |
-| Boundary | It kept a unique value but landed outside the accepted set | Yes — the tunable part |
+| Same-output | Its value was already shared with another input | No, gone before the gate |
+| Boundary | It kept a unique value but landed outside the accepted set | Yes, the tunable part |
 
 ```python
 share = [seen[c] for c in outputs[accepted_but_rejected]]
@@ -63,8 +63,8 @@ headline retention figure.
 ## Cheap knobs, measured not assumed
 
 Run each available setting through the same enumeration before recommending an
-architectural change. Format range, bit depth, chroma mode, resampling filter —
-one line each, same harness:
+architectural change. Format range, bit depth, chroma mode and resampling filter
+get one line each on the same harness:
 
 ```
 limited range   distinct 2,649,826   collided 99.92%   worst group 9
@@ -100,5 +100,5 @@ one it reflects what the user actually cares about.
    number that proves it.
 
 An outside reviewer is still useful after this, but the ask becomes "how do I
-maximise this real-data metric" — a question with answers — instead of "how do I
+maximise this real-data metric", which has answers, instead of "how do I
 reach 99.9% of a space that has already collapsed".

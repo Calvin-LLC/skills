@@ -6,7 +6,7 @@ Phase A cases that only some requests hit. Read the section that matches.
 
 Separate the user's wanted behavior from inherited roadmap gates before sketching. For every inherited gate, verify whether code or finite resources enforce it or it is only documented, and whether the new direction keeps, deletes, or defers it. A documented target is not a design constraint until that check is done.
 
-When the agreed design replaces a documented direction, mold the doc tree to the new model in the same change: delete superseded docs and sweep old-model mentions (a dedup skill's repo-hygiene pass, if installed), not just add the new doc beside the old ones.
+When the agreed design replaces a documented direction, mold the doc tree to the new model in the same change: delete superseded docs and sweep old-model mentions (the **tidy** skill), not just add the new doc beside the old ones.
 
 ## Direction sources conflict, or the direction doc holds no architecture
 
@@ -16,7 +16,7 @@ When the agreed design replaces a documented direction, mold the doc tree to the
 
 ## Two code paths compete for "the product path"
 
-Settle which one is live before sketching: grep the artifacts that have actually run (payloads, fixtures, proven configs) for each candidate's contract markers — the metadata it requires, the exports it looks up, the flags it reads. A path whose required contract no artifact in the tree satisfies is dead, not an alternative, and a name that echoes the binding doc's vocabulary is not evidence it implements the doc.
+Settle which one is live before sketching: grep the artifacts that have actually run (payloads, fixtures, proven configs) for each candidate's contract markers: the metadata it requires, the exports it looks up, the flags it reads. A path whose required contract no artifact in the tree satisfies is dead, not an alternative, and a name that echoes the binding doc's vocabulary is not evidence it implements the doc.
 
 Attribute defects to the exact flow, too. A banned behavior often lives in a separate verb beside the flow, not inside it; blaming the flow for the verb's sins recommends the wrong survivor.
 

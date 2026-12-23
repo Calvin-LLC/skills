@@ -6,7 +6,7 @@ description: Manual only. Audit or wire zero-token C++ and MSVC build guardrails
 
 # C++ Build and Boundary Guardrails
 
-Audit or wire zero-token C++/MSVC build guardrails and include boundary checks into a repository. Use `references/msvc-cmake.md` for copy-paste CMake, MSVC, C++20 module, and JSON recipes, alongside `skill://tidy/references/engineering-standard.md` and `skill://tidy/references/layout-standard.md`.
+Audit or wire C++/MSVC build guardrails and include boundary checks into a repository. "Zero-token" means the build enforces the rule, so no agent spends tokens on it. Use `references/msvc-cmake.md` for copy-paste CMake, MSVC, C++20 module, and JSON recipes, alongside `skill://tidy/references/engineering-standard.md` and `skill://tidy/references/layout-standard.md`.
 
 Never write scratch logs or temporary outputs inside the target repo; write them to the OS temp directory. Never vendor `scripts/check_includes.py` into target repos; run it directly from this skill directory or a CI checkout.
 

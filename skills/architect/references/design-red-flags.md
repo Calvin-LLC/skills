@@ -55,4 +55,4 @@ When deepening a cluster of shallow modules, classify its dependencies to pick t
 
 Write `docs/adr/NNNN-slug.md` (context, choice, reason, one to three sentences) only when the decision is hard to reverse, surprising without context, and the result of a real trade-off. A decision that fails any of the three goes in the reply.
 
-When code moves on from an existing ADR, write a new ADR for the new decision, record the dropped approach in its **Considered Options** section (what was used before and why it was dropped), and delete the superseded ADR file. Git keeps the history; do not leave stale or superseded ADR files behind. Delete any ADR that no longer meets the three-part bar above. For full ADR format and lifecycle, read `skill://domain-modeling/references/adr-format.md`.
+Before you write, supersede or delete an ADR, read `skill://domain-modeling/references/adr-format.md`.

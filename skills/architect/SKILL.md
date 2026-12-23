@@ -1,6 +1,6 @@
 ---
 name: architect
-description: "Use for /architect, 'architect this', 'design this', a code change that adds or reshapes types, signatures or module boundaries, or to find what to restructure, consolidate or dedupe across a codebase."
+description: "Use for /architect, 'architect this', 'design this', a code change that adds or reshapes types, signatures or module boundaries, or to find what to restructure, consolidate or dedupe across a codebase. Not for a step-by-step plan (use writing-plans) or clone and complexity counts (use deslop)."
 ---
 
 # Architect
@@ -59,7 +59,7 @@ Either way the synthesis can ship as its own "scaffold first" commit; later comm
 
 ## Phase D: Implement against the sketch
 
-Replace `not implemented` bodies with code and pseudocode with logic. The sketch is the contract: a deviation is signal to surface, not friction to absorb. If a function needs a parameter the sketch didn't anticipate, ask whether the sketch was wrong, a requirement was missed, or the implementation is overreaching. Planned, scoped breakage during fill-in is fine.
+Replace `not implemented` bodies with code and pseudocode with logic. The sketch is the contract: a deviation is signal to surface, not friction to absorb. If a function needs a parameter the sketch didn't anticipate, ask whether the sketch was wrong, a requirement was missed, or the implementation is overreaching.
 
 - If the repo has an equivalence gate (golden benchmark, `--check` diff, golden dataset), slice 1 is behavior-preserving code motion using `lsp` `rename`/`rename_file` (or `ast_edit`), not text edits. Land the new shape only after the gate is green.
 - Slice the rest by module boundary: one module/file set per slice, proven end-to-end on the real path (no unit or mock test files).

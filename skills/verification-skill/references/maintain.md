@@ -6,8 +6,8 @@ A feature map rots the moment the app changes. This is the upkeep loop for a pro
 
 Pick one, and say which:
 
-- **clean**: every feature got source and live coverage; nothing worth shipping. No branch, no PR.
-- **changed**: one PR ships proven doc, harness, or map corrections.
+- **clean**: every feature got source and live coverage; nothing worth shipping. No commit.
+- **changed**: one commit holds the proven doc, harness, or map corrections.
 - **blocked**: coverage could not finish or a proven fix could not ship safely. Say exactly what blocked it.
 
 ## Edit scope
@@ -33,8 +33,8 @@ Only edit the verification skill's own directory (its `SKILL.md`, `features/`, a
 
    **Unreachable features:** a feature that can't be reached is `verified-unreachable` only with the concrete prerequisite (auth, entitlement, OS, external state) and the route attempted; if the map omits that prerequisite, that's drift (fix it -> **changed**). A genuine `verified-unreachable` counts as covered and does not by itself make the pass **blocked**; use **blocked** only when a prerequisite you could not obtain stops coverage or a proven fix cannot ship. A desktop feature with `computer.enabled` off and no CLI or test callback is recorded in its feature file as not machine-verifiable, and counts as covered the same way.
 
-5. **Triage.** Wrong or missing user-POV description -> doc drift, fix it. Working behavior the harness can't drive -> harness gap, fix it; a harness fix follows the helpers rule in "Shared invariants" in SKILL.md. App behavior that's actually broken -> product gap; record it for the user, keep it out of this PR.
+5. **Triage.** Wrong or missing user-POV description -> doc drift, fix it. Working behavior the harness can't drive -> harness gap, fix it; a harness fix follows the helpers rule in "Shared invariants" in SKILL.md. App behavior that's actually broken -> product gap; record it for the user, keep it out of this commit.
 
-6. **Ship or stop.** For changed: one PR of proven corrections, re-read every changed file first. For clean or blocked: no PR, report the outcome and the coverage honestly.
+6. **Ship or stop.** For changed: re-read every changed file, then make one commit of proven corrections per the **commit** skill (a PR only when the user named one). For clean or blocked: no commit, report the outcome and the coverage honestly.
 
 Keep concise run notes (features covered, unreachable prerequisites, confirmed drift, outcome) in the OS temp directory; don't commit them.

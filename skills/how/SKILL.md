@@ -1,6 +1,6 @@
 ---
 name: how
-description: "Use when asked how a subsystem, feature, or flow works, where it lives, what owns it, whether it is implemented, what is architecturally wrong with it, or why code exists, why a choice was made, regressions, and postmortems (citing git and gh)."
+description: "Use when asked how a subsystem, feature, or flow works, where it lives, what owns it, whether it is implemented, what is architecturally wrong with it, why code exists, why a choice was made, or what history led to a regression or incident. Not for finding the cause of a live bug (use diagnosing-bugs) or designing a change (use architect)."
 ---
 
 # How
@@ -45,17 +45,7 @@ Spawn one `task` item with no `agent` (the default worker; tell it to stay read-
 
 ### Step 4. Present
 
-Present the explainer's output. Edit lightly for clarity or conversation context; don't substantially rewrite.
-
-### Output format
-
-Adapt to the question; drop sections that add nothing.
-
-- **Overview.** 1-2 paragraphs: what it is, what it does, why it exists. Enough to decide whether to keep reading.
-- **Key Concepts.** The types, services, or abstractions needed to follow the rest, each briefly defined.
-- **How It Works.** The core: what triggers it, what happens step by step, where data goes, the decision points. Prose, not pseudocode. Cite files and functions; code blocks only when a snippet is necessary.
-- **Where Things Live.** The files and directories needed to start working in this area.
-- **Gotchas.** Surprising behaviour, sharp edges, history that explains why something looks odd.
+Present the explainer's output in the sections `references/explainer-prompt.md` defines. Edit lightly for clarity or conversation context; don't substantially rewrite.
 
 ## Status audit
 

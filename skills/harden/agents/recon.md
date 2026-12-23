@@ -35,7 +35,7 @@ Frameworks from the primary manifest (React, Next, Express, Fastify, Nest, Vue, 
 
 Set `ai: true` if the repo calls a large language or other generative model, builds retrieval, or ships prompt text written for one (even when the call is stubbed): an LLM SDK (`openai`, `anthropic`, `@google/genai`, `ollama`, `litellm`), RAG or vector stores, embeddings, or prompt files. A classic local model (YOLO, scikit-learn, ONNX classifier) with no prompt is not `ai`; note it in `limitations`. Otherwise `ai: false`.
 
-Set `agent_loop: true` if a model's output chooses which tool to call or which step comes next: a tool-calling loop, an agent framework (`langgraph`, `crewai`, `autogen`, `pydantic-ai`, `mastra`, `openai-agents`), or agent-to-agent messaging. Set `mcp: true` if the repo implements or consumes an MCP server (`@modelcontextprotocol/sdk`, `mcp`, `fastmcp`, an `mcp.json`, or `.mcp/` config). `agent_loop: true` implies `ai: true`. A repo that only calls a model once per request has `ai: true` and `agent: false`.
+Set `agent_loop: true` if a model's output chooses which tool to call or which step comes next: a tool-calling loop, an agent framework (`langgraph`, `crewai`, `autogen`, `pydantic-ai`, `mastra`, `openai-agents`), or agent-to-agent messaging. Set `mcp: true` if the repo implements or consumes an MCP server (`@modelcontextprotocol/sdk`, `mcp`, `fastmcp`, an `mcp.json`, or `.mcp/` config). `agent_loop: true` implies `ai: true`. A repo that only calls a model once per request has `ai: true` and `agent_loop: false`.
 
 Set `iac: true` if Terraform (`*.tf`), Pulumi, CloudFormation, Kubernetes manifests, Helm charts, Dockerfiles, or compose files exist outside docs and fixtures. Set `multi_tenant: true` if tenant, org, workspace, or team identifiers scope rows, meaning one boundary holds many users who must not see each other's group data. Rows owned by a single end user (`user_id`, `owner_id`) are ordinary per-user ownership, an A01 check, and leave `multi_tenant` false. Set `publishes: true` if a workflow publishes a package, pushes a container image, or creates a release.
 
@@ -58,7 +58,7 @@ Supply-chain inventory (collect, do not assess):
 - `.github/workflows/**`, Dockerfiles, IaC. Note Actions pinned to SHA vs mutable tags.
 - SBOM files if present (CycloneDX/SPDX). Absence means "no release SBOM found", not "no inventory".
 - VEX files, AIBOM files (CycloneDX 1.6+ ML-BOM or SPDX 3 AI profile), and `SECURITY.md` with its disclosure contact line. Path only.
-- When `ai` or `agent` is true: prompt files, tool-schema files, MCP manifests, and the names of environment variables that hold model or tool credentials. Names only. Never read values.
+- When `ai` or `agent_loop` is true: prompt files, tool-schema files, MCP manifests, and the names of environment variables that hold model or tool credentials. Names only. Never read values.
 
 Trust-boundary diagram (ASCII or Mermaid): client, API, workers, queue, storage, third-party APIs, IdP, LLM/tools, CI runner, artifact registry, signer. Mark where untrusted input enters.
 

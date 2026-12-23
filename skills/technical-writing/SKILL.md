@@ -1,6 +1,6 @@
 ---
 name: technical-writing
-description: "Use for /technical-writing or when writing, reviewing, updating, auditing, or de-slopping technical docs, READMEs, RFCs, PR descriptions, and commit messages: Diátaxis modes, Google developer style, STE, Global English, and fact-checked README audits."
+description: "Use for /technical-writing or when writing, reviewing, updating, auditing, or de-slopping technical docs, READMEs, RFCs, PR descriptions, and commit messages: Diátaxis modes, Google developer style, STE, Global English, and fact-checked README audits. Not for messages or marketing copy (use unslop), or making a commit (use commit)."
 ---
 
 # Technical writing
@@ -15,7 +15,7 @@ Above the layers:
 - **Prune.** Delete status reports, closure reports, and duplicate pages. Keep one page per job. Link instead of restating.
 - **Cut every word that does no work, and use the short, everyday word.** "In order to" is "to". "Use", not "utilize". A long word has to buy its length with precision.
 - **Write the real name.** The codebase is the word list: the real symbol, file, flag, or command, not a synonym or a description of it.
-- **Don't invent jargon.** Use the words a developer would say out loud: "move", "delete", "a budget that only decreases", not "evacuate", "ratchet", or "endgame". A named pattern is fine when the doc says what it means the first time. Add new offenders to the **unslop** skill's abstract-metaphor rule with their replacement.
+- **Don't invent jargon.** Use the words a developer would say out loud: "move", "delete", "a budget that only decreases", not "evacuate", "ratchet", or "endgame". A named pattern is fine when the doc says what it means the first time.
 - **When a rule makes a sentence worse, fix the sentence another way or leave it alone.** A sentence that follows every rule and sounds machine-written has failed.
 
 ## Vary the rhythm

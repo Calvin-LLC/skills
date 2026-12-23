@@ -60,7 +60,7 @@ Hooks block an unmarked push. Prefix the user's words: `PUSH_APPROVED="push it" 
 
 Before any push, read `.github/workflows/*.yml` (or the equivalent) for a trigger on the target branch. If a push deploys, publishes, or runs against production:
 
-- An instruction to commit is not an instruction to ship. Unless the user said "push", state the coupling in one line first: "this branch auto-deploys on push, so committing is local but pushing is live — say the word."
+- An instruction to commit is not an instruction to ship. Unless the user said "push", state the coupling in one line first: "this branch auto-deploys on push, so committing is local but pushing is live. Say the word."
 - A red gate job on the same branch is not a safety mechanism: it disappears when someone fixes the unrelated job.
 - Propose weakening the pipeline to an explicit dispatch-triggered deploy.
 

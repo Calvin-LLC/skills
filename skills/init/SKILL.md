@@ -150,11 +150,3 @@ When the user says to keep the current file and append, add one new top-level se
 Some repos ignore `AGENTS.md` on purpose. Check with `git check-ignore`. If it
 is ignored, the file helps this machine only. Say so, and put any fact a
 teammate needs into a tracked file instead, usually the README.
-
-## What this skill does not do
-
-It does not optimize itself against a benchmark. SkillOpt and similar tools
-score a skill by running it through a task suite behind a held-out gate, and
-none of their built-in suites grade an AGENTS.md, so there is nothing here to
-pass. Verification in this skill is that same loop done by hand: run the
-command, read the output, write only what you saw.

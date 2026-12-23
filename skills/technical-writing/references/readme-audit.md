@@ -32,7 +32,7 @@ Rules for every scope:
    - Grep env defaults, ports, and timeouts in the file that reads them, not the file that installs them.
    - When the doc describes a live system, measure the system, not the repo, and record the audit date in the doc.
    - Look for a duplicated or truncated tail left by an earlier bad edit: a closing section pasted twice, a fragment starting mid-word.
-   - A path with no findable replacement stays in the doc with a plain note that it is missing and where it used to live. Do not delete the pointer and do not invent a new one.
+   - A path with no findable replacement: cut the claim that depends on it, name the path in the report, and do not invent a new one.
    - Never write a secret's value into a tracked doc. Put it in a gitignored env file (confirm with `git check-ignore -v <file>`), add a tracked `*.env.example` with the key and no value, and document only the variable name and the script that reads it. Then grep the tree and `git log -S` for the value and report any hit with the value masked.
 3. **Check structure.** A README needs, in roughly this order: what it is (one paragraph), install, usage with real examples, and anything the reader must not do. Sections beyond that earn their place by being read by someone. Delete empty boilerplate sections: a badges row with no badges, "Contributing" with no process, "Roadmap" with one done item. Do not add sections the project does not need.
 4. **Rewrite.** Apply the **unslop** skill checklist. The patterns that pay most in a README are active voice with a named actor, the mechanism instead of the feeling ("evidence-driven" says nothing, "audits X and reports findings" does), one idea per sentence, sentence-case headings, and no em dashes. Two README rules on top:

@@ -14,6 +14,8 @@ everystate -config Promise.cfg -json Spec.tla      # another config of the same 
 | 11 | deadlock, a state with no next step | a finding, unless stopping is a legitimate end (`CHECK_DEADLOCK FALSE`) |
 | 12 | an invariant failed | a counterexample |
 | 13 | a liveness property failed | a counterexample |
+| 14 | a TLA+ `Assert` in the spec failed | a counterexample to that assertion |
+| 75 | the checker could not evaluate an expression | no verdict: fix the spec |
 | 150, 151 | the spec, or the config, did not parse | no verdict |
 
 The JSON object on the last line carries `status`, the state counts, and on a failure `name` and `trace`: the shortest list of steps that reaches it. The checker stops at the first invariant that fails, so a config that lists two promises can hide one. Record the output of `everystate -version` in the ledger.

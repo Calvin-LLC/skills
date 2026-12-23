@@ -66,10 +66,4 @@ Keep `GLOSSARY.md` strictly free of implementation details. Do not treat it as a
 
 ### Offer ADRs sparingly and maintain their lifecycle
 
-Offer to create an ADR only when all three hold:
-
-1. **Hard to reverse:** changing direction later carries real cost.
-2. **Surprising without context:** a future reader will ask why it was built this way.
-3. **The result of a real trade-off:** genuine alternatives existed and one was chosen for specific reasons.
-
-If any of the three is missing, skip the ADR. Follow `references/adr-format.md` for numbering, minimal structure, **Considered Options**, and superseding-by-deletion when code moves on.
+Before you offer, write, supersede or delete an ADR, read `references/adr-format.md`. Offer one only when the decision passes all three tests under "When to offer an ADR" there.

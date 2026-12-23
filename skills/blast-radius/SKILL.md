@@ -1,6 +1,6 @@
 ---
 name: blast-radius
-description: "Find what a change could break outside the diff and prove the one fact it is safe because of by running real code. Use for 'blast radius of X', 'what could this break', or a small diff you do not trust. Use how for what code does or why it exists."
+description: "Find what a change could break outside the diff and prove the one fact it is safe because of by running real code. Use for 'blast radius of X', 'what could this break', or a small diff you do not trust. Not for what code does or why it exists (use how), or a code-quality review of a diff (use tidy)."
 ---
 
 # Blast radius

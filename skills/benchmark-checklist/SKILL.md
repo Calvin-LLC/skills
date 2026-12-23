@@ -1,6 +1,6 @@
 ---
 name: benchmark-checklist
-description: "Use when you run a benchmark or are about to report a measured speedup, regression or timing: vets limiter, tuning, limits, errors, repeatability, relevance and whether the work ran. Not for finding a bottleneck."
+description: "Use when you run a benchmark or are about to report a measured speedup, regression or timing: vets limiter, tuning, limits, errors, repeatability, relevance and whether the work ran. Not for finding a bottleneck (use diagnosing-bugs)."
 ---
 
 # Benchmark checklist

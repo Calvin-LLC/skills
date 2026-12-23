@@ -1,6 +1,6 @@
 ---
 name: figure-it-out
-description: "Use for /figure-it-out, 'figure it out', a large migration, an ambitious multi-part change, work a human reviews after stepping away, or when no narrower playbook fits. Designs an auditable bespoke playbook with rigor scaled to the task."
+description: "Use for /figure-it-out, 'figure it out', a large migration, an ambitious multi-part change, work a human reviews after stepping away, or when no narrower playbook fits. Designs an auditable bespoke playbook with rigor scaled to the task. Not for a plan document alone (use writing-plans)."
 ---
 
 # Figure it out

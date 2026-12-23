@@ -17,15 +17,15 @@ Run both with `python` (same on every OS; `python3` on Linux/macOS if `python` i
 - DELETE: only for function or method docstrings that are not the sole statement of the body.
 
 Constraints that make the mechanical apply safe:
-- Never DELETE a module or class docstring: pylint missing-module/class-docstring is ratcheted and the docs page may count modules without a docstring. TRIM to one line instead.
+- Never DELETE a module or class docstring: linters such as pylint can require one, and `scripts/docstring_apply.py` refuses the delete. TRIM to one line instead.
 - Never DELETE a docstring that is the only statement in a body (the body would become empty).
 - Skip files that print `__doc__` as CLI help (`argparse description=__doc__`): grep for `__doc__`, `getdoc`, `get_docstring` first.
 - Skip files the repo marks ask-first or parked, even if the judges covered them; revert any such file a mass pass touched.
-- Pylint's docstring-min-length exempts short functions, so deleting those costs nothing; check `.lint/pylintrc` before assuming.
+- Pylint's docstring-min-length exempts short functions, so deleting those costs nothing; check the repo's pylint config before assuming.
 
 ## Length budget
 
-A trimmed line replaces triple-quote delimiters plus indent: budget = line-length minus indent minus 6. Hand the judges that budget per item, or the formatter-checked line-too-long count rises (it did by over 100 findings when one-liners were written without a budget). A second pass that only re-shortens over-budget one-liners, with `len(new) <= max` asserted in code, fixes it.
+A trimmed line replaces triple-quote delimiters plus indent: budget = line-length minus indent minus 6. Hand the judges that budget per item, or the formatter-checked line-too-long count rises. A second pass that only re-shortens over-budget one-liners, with `len(new) <= max` asserted in code, fixes it.
 
 ## Judging and applying
 

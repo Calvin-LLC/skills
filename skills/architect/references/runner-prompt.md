@@ -31,7 +31,7 @@ Apply the following discipline. The parent compares candidates on these axes to 
 - Shared state: if two actors might both write, ask "what happens?" If the answer isn't "nothing," default to per-actor state with a merge at the read boundary.
 - Make boundaries visible. `not implemented` errors for bodies, `// TODO` pseudocode for tricky logic, doc comments stating intent and invariants. A reader should trace data from input to output by reading types and signatures alone. The pseudocode and doc comments are sketch scaffolding for Phase B only: Phase D fill-in removes them per the **no-comments** skill, and none ship.
 - Encode invariants in types: hard-to-misuse types > runtime checks > prose comments.
-- Validate at boundaries, trust types inside, per the rest of this bullet list. Business logic as pure functions; the shell stays thin.
+- Validate at boundaries, trust types inside. Business logic as pure functions; the shell stays thin.
 - Single source of truth per invariant. Derive instead of sync.
 - Idempotent state transitions where applicable. Ask what happens if the operation runs twice or crashes halfway.
 - Short call chains. If tracing the flow needs more than three files, flatten the hierarchy.

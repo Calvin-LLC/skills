@@ -63,8 +63,7 @@ Example `CMakePresets.json` excerpt:
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/check",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "ENABLE_ANALYZE": "ON"
+        "CMAKE_BUILD_TYPE": "Debug"
       }
     }
   ],

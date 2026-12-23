@@ -125,7 +125,7 @@ A finding or note may carry `regulatory`, a list drawn from `M-26-15` (post-quan
 
 ## Candidate gate
 
-A candidate needs a complete repository-relative source trace and evidence for the claimed root cause, including the strongest source-visible control. A proposed high or critical needs a bounded observed result, meaningful impact across a stated boundary, complete conditions, and no visible preventing layer. Never strengthen a crash into code execution, ordinary work into shared availability, or a same-principal action into privilege gain. If a required fact is not source-visible or locally observable, use `needs_validation`: name the exact blocker and give a safe owner-observed check. Never give it severity or speculative completion.
+A candidate needs a complete repository-relative source trace and evidence for the claimed root cause, including the strongest source-visible control. A proposed high or critical needs a bounded observed result, meaningful impact across a stated boundary, complete conditions, and no visible preventing layer. Never strengthen a crash into code execution, ordinary work into shared availability, or a same-principal action into privilege gain. If a required fact is not source-visible or locally observable, use `needs-validation`: name the exact blocker and give a safe owner-observed check. Never give it severity or speculative completion.
 
 ## Independent verification
 

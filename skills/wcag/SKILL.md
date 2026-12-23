@@ -1,6 +1,6 @@
 ---
 name: wcag
-description: Use when auditing a page for web accessibility (WCAG 2.2 A/AA); runs five real-browser passes and reports violations with selectors and snippets.
+description: Use when auditing a page for web accessibility (WCAG 2.2 A/AA); runs five real-browser passes and reports violations with selectors and snippets. Not for visual design review (use impeccable).
 license: MIT
 ---
 
@@ -18,6 +18,8 @@ Source inspection alone never settles a criterion, so every report comes from a 
 node <skill-dir>/scripts/wcag.mjs <url|file.html>
 ```
 
+Run it from a fresh folder under the OS temp directory, never from the target repo, because it writes its report under the working directory. Give a local file as an absolute path.
+
 Needs Node 22 or newer and a Chromium-based browser on `PATH`; if none is found, set `CHROME_BIN` to the browser's full path before the first run:
 
 ```
@@ -28,7 +30,7 @@ Windows (PowerShell):  $env:CHROME_BIN='C:\Program Files\Google\Chrome\Applicati
 
 The script runs nine checks in five passes: desktop 1280x800, phone 390x844, dark colour scheme, reduced motion, and forced colours. A run takes 1-10 minutes per page depending on page weight: run it as a background job or with a timeout of at least 600 s and read the per-pass progress lines. If a pass stalls, report the exit code and last progress line; never edit the skill's scripts. It prints a summary on stdout and writes the full JSON to `.tmp/wcag/report.json` in the working directory. Exit code: `0` no failures, `2` failures found, `1` the run broke.
 
-**Several pages:** audit one page per job, or a few in parallel, each from its own working directory (the report path is fixed, so parallel runs overwrite each other). Never run them as one long sequential job: at 1-10 minutes a page, a batch hits a job time limit (one was killed at 1,500 s). Size each job's timeout from the per-page time above.
+**Several pages:** audit one page per job, or a few in parallel, each from its own working directory (the report path is fixed, so parallel runs overwrite each other). Never run them as one long sequential job: at 1-10 minutes a page, a batch hits a job time limit. Size each job's timeout from the per-page time above.
 
 Every non-GET request is blocked during form submits and key presses, so a run changes nothing on the server. For a page behind a login, point the script at a static copy of the rendered page that keeps its CSS and images.
 
@@ -90,6 +92,15 @@ Screen reader pass, caption accuracy, alt-text quality, consistent navigation ac
 ## Boundaries
 
 Audit-only. Reports measured findings and recommends fixes for manual remediation. If the user asks what to fix, rank the findings by impact and confirm each against the source before recommending it.
+
+Before you write a recommended fix, read the reference for the code it touches:
+
+- HTML or templates: `references/wcag-html.md`
+- CSS: `references/wcag-css.md`
+- JavaScript: `references/wcag-js.md`
+- Colour, type, spacing, motion or layout choices: `references/design.md`
+- A whole component (form, dialog, menu, tabs, toast, table, tooltip): `references/patterns.md`
+- Thresholds and the list of all 55 criteria: `references/wcag-core.md`
 
 ## Facts that stay true
 

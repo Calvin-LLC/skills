@@ -1,6 +1,6 @@
 # Bugbot triage
 
-Use this reference when step 8 of `SKILL.md`, or step 8 of `skill://poteto-mode/playbooks/babysit.md`, handles Bugbot or review-automation comments. The goal is not to ignore Bugbot by default. The goal is to stop treating every comment as a required code change.
+Use this reference to triage Bugbot or review-automation comments (step 8 of `SKILL.md`). A comment is a claim to check, neither noise to ignore nor a required code change.
 
 ## Decision rubric
 
@@ -81,7 +81,7 @@ Do not auto-skip these categories, even if a previous PR dismissed something sim
 - Migration, schema, idempotency, concurrency, and cross-system behavior findings.
 - Comments where the suggested fix is small and clearly reduces risk without changing product intent.
 
-Historical data showed humans sometimes dismiss security/data-flow comments. Treat those as owner judgment calls, not team-wide skip rules.
+When an owner dismisses a security or data-flow comment, treat it as that owner's judgment call, not a team-wide skip rule.
 
 ## Candidate learnings from recent babysits
 

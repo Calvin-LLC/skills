@@ -1,6 +1,6 @@
 ---
 name: grill-me
-description: "Use for grill me, interrogate, which approach, challenge this, stress-test this plan, steer, or an async questionnaire when blocked on another person's knowledge. Asks a non-jargon fork question, grills a plan's hidden decisions, or runs a multi-model review. Not for explaining."
+description: "Use for grill me, interrogate, which approach, challenge this, stress-test this plan, steer, or an async questionnaire when blocked on another person's knowledge. Asks a non-jargon fork question, grills a plan's hidden decisions, or runs a multi-model review. Not for explaining (use how)."
 ---
 
 # Grill me
@@ -59,7 +59,7 @@ Map the decision space as a **design tree**: every decision branches into the de
 - **Facts are your job, decisions are the user's.** When a question needs a fact from the environment (a path, a count, a version, which code runs today), spawn a fresh `scout` with `task` or run the command yourself, and wait for it to finish before presenting the next round.
 - **Each round reshapes the tree.** Recompute the frontier from the answers. A question that depends on one still open this round belongs to a later round.
 - **Done when the frontier is empty**: every branch visited, every fact looked up, nothing silently assumed. Do not act on the plan until the user confirms shared understanding.
-- **On convergence, record it** per the next section. Write an ADR in `docs/adr/NNNN-slug.md` (context, choice, reason in 1-3 sentences) only for decisions that are hard to reverse, surprising without context, or a real trade-off.
+- **On convergence, record it** per the next section. Write an ADR in `docs/adr/NNNN-slug.md` (context, choice, reason in 1-3 sentences) only for a decision that is all three: hard to reverse, surprising without context, and the result of a real trade-off.
 
 ## Record the answers
 
