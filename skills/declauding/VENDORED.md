@@ -1,6 +1,6 @@
 # Vendored copy of declauding
 
-- Source: https://github.com/oaustegard/claude-skills, `declauding/` at repo commit 947c9a0, taken from the repository tree, not the release zip. That commit is the only record of which upstream this is; no file here carries a version number.
+- Source: https://github.com/oaustegard/claude-skills, `declauding/` at repo commit 8d19faab672426d8815e84d927e18916225f02c2, taken from the repository tree, not the release zip. That commit is the only record of which upstream this is; no file here carries a version number.
 - Left out of the tree copy: `hooks/`, `tests/`, `README.md`, `CHANGELOG.md`. The scripts use only the standard library, apart from the two below.
 - Removed on purpose: `hooks/hooks.json` (a Stop hook that runs `fresh_eyes.py` and writes to `~/.claude`). Do not re-add it.
 - Local edits to `SKILL.md`: the Claude-only `${CLAUDE_SKILL_DIR}` preamble is dropped and the `${CLAUDE_SKILL_DIR}/` script prefix is replaced with "this skill's directory", plus a `python`/`python3` note; the `metadata` block with upstream's version is deleted from the frontmatter. Re-apply after an upgrade.
