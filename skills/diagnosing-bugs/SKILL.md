@@ -1,6 +1,6 @@
 ---
 name: diagnosing-bugs
-description: "Diagnose a hard bug or performance regression by first building one command that reproduces the exact symptom. Use when something is broken, throwing, failing, flaky or slow and the cause is not obvious. Use how for how code works or why it exists."
+description: "Use when the user reports something broken, wrong, crashing, failing, flaky or slower than before, and asks to find out why or fix it, even when the fix looks easy. Diagnoses by first building one command that reproduces the exact symptom. Use how for how code works or why it exists."
 ---
 
 # Diagnosing bugs
