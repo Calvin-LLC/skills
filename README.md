@@ -40,7 +40,7 @@ Then call a skill by name:
 
 ## Included skills
 
-The repository holds 38 skills (25 auto-routable, 13 manual-only).
+The repository holds 37 skills (25 auto-routable, 12 manual-only).
 
 ### Custom skills
 
@@ -91,7 +91,6 @@ Adapted from [cursor/plugins/pstack](https://github.com/cursor/plugins/tree/main
 | `how` | Explain how a subsystem, feature, or flow works, where it lives, what owns it, whether it is implemented yet, what is architecturally wrong with it, or why code exists and why a choice was made (citing git history and GitHub). |
 | `figure-it-out` | Design an auditable playbook for a large migration, or for any task no narrower playbook fits. |
 | `no-comments` | Delete unproven, narrating, and stale code comments from a diff or file set. |
-| `reflect` | Manual only. Mine the active session for durable learnings and route each to a concrete edit on an existing skill in the source checkout. |
 | `technical-writing` | Write, review, or audit technical docs, READMEs, RFCs, PR descriptions, and commit messages with Diátaxis modes, Google developer style, STE, and Global English. Includes fact-checked README audits and `scripts/doc_sweep.py` for mechanical tell and path sweeps. |
 | `unslop` | Edit non-doc human prose (replies, cover letters, release notes, messages, product and landing-page copy) to cut AI tells (puffery, filler, em dashes, jargon) and add a human voice. |
 
