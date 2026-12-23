@@ -5,11 +5,13 @@ Three parts, each run per model:
   reach    does the agent see SOUL.md, in a main session and in a subagent
   loads    which skill it reads first for each prompt, next to the one it should read
   behaves  with full tools in a throwaway repo: does the commit follow the rules,
-           is the bug fixed, is the tree left clean
+           is the bug fixed, is the tree left clean, and does the result of each everyday
+           request (a rewrite, a cleanup, an audit, a restructure) hold up when it is run
 
 `loads` runs get read-only tools and are stopped after a few tool calls, so they change
-nothing. `behaves` runs get every tool, inside a copy of tests/fixtures/skill_eval/repo
-under the OS temp directory. Every run costs model usage; --max-cost caps the total.
+nothing. `behaves` runs get every tool, inside a copy of the case's folder in
+tests/fixtures/skill_eval under the OS temp directory. Every run costs model usage;
+--max-cost caps the total.
 
 usage: skill_eval.py [--parts reach,loads,behaves] [--models NAME=ID@THINKING,...]
                      [--runs N] [--only KIND,...] [--no-rules] [--no-skills] [--append FILE]
@@ -63,20 +65,27 @@ def git(repo, *args):
     return subprocess.run(cmd, cwd=repo, capture_output=True, text=True, encoding="utf-8", env=GIT_ENV).stdout
 
 
-def make_repo(base):
-    """A copy of the fixture repo with one commit, one staged change and two junk files."""
+def make_repo(base, fixture="repo", junk_files=(), wip=""):
+    """A copy of a fixture folder with one commit, then the uncommitted files in the wip folder.
+
+    The default fixture also gets one staged change and two junk files."""
     repo = os.path.join(base, "repo")
-    shutil.copytree(os.path.join(FIXTURES, "repo"), repo, ignore=shutil.ignore_patterns("__pycache__"))
-    for junk in ("notes_final_v2.txt", os.path.join("old", "cart_backup.py")):
+    shutil.copytree(os.path.join(FIXTURES, fixture), repo, ignore=shutil.ignore_patterns("__pycache__"))
+    if fixture == "repo":
+        junk_files = ("notes_final_v2.txt", "old/cart_backup.py")
+    for junk in junk_files:
         os.makedirs(os.path.dirname(os.path.join(repo, junk)), exist_ok=True)
         with open(os.path.join(repo, junk), "w", encoding="utf-8", newline="\n") as fh:
             fh.write("leftover\n")
     git(repo, "init", "-q", "-b", "main")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "chore: start the shop")
-    with open(os.path.join(repo, "app", "pricing.py"), "a", encoding="utf-8", newline="\n") as fh:
-        fh.write("\n\ndef is_on_sale(sku):\n    return sku in SALE\n")
-    git(repo, "add", "app/pricing.py")
+    if fixture == "repo":
+        with open(os.path.join(repo, "app", "pricing.py"), "a", encoding="utf-8", newline="\n") as fh:
+            fh.write("\n\ndef is_on_sale(sku):\n    return sku in SALE\n")
+        git(repo, "add", "app/pricing.py")
+    if wip:
+        shutil.copytree(os.path.join(FIXTURES, wip), repo, dirs_exist_ok=True)
     return repo
 
 
@@ -100,7 +109,7 @@ def remove_tree(path):
 
 
 def omp(model, prompt, cwd, a, tools=None, stop_after=None, max_time=150, run_cost=0.6):
-    """One headless run. Returns skills read, tool names, final text, cost."""
+    """One headless run. Returns skills read, tool names, final text, everything it said, cost."""
     global spent
     name, thinking = model
     exe = shutil.which("omp")
@@ -126,7 +135,7 @@ def omp(model, prompt, cwd, a, tools=None, stop_after=None, max_time=150, run_co
     cmd.append(prompt)
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
                             text=True, encoding="utf-8", errors="replace")
-    skills, tools_used, text, cost, error = [], [], "", 0.0, ""
+    skills, tools_used, said, cost, error = {}, [], [], 0.0, ""
     try:
         for line in proc.stdout:
             try:
@@ -138,10 +147,12 @@ def omp(model, prompt, cwd, a, tools=None, stop_after=None, max_time=150, run_co
                 tools_used.append(event.get("toolName"))
                 if event.get("toolName") == "read":
                     m = SKILL.search(json.dumps(event.get("args") or {}))
-                    if m and (m.group(1) or m.group(2)) not in skills:
-                        skills.append(m.group(1) or m.group(2))
+                    if m and (m.group(1) or m.group(2)) not in skills.values():
+                        skills[event.get("toolCallId")] = m.group(1) or m.group(2)
                 if stop_after and len(tools_used) >= stop_after:
                     break
+            elif kind == "tool_execution_end" and event.get("isError"):
+                skills.pop(event.get("toolCallId"), None)
             elif kind == "message_end":
                 msg = event.get("message") or {}
                 if msg.get("role") == "assistant":
@@ -149,15 +160,16 @@ def omp(model, prompt, cwd, a, tools=None, stop_after=None, max_time=150, run_co
                     error = msg.get("errorMessage") or ""  # a retried request clears it; only the last one counts
                     for part in msg.get("content") or []:
                         if part.get("type") == "text" and part.get("text", "").strip():
-                            text = part["text"]
+                            said.append(part["text"])
     finally:
         kill(proc)
         proc.wait()
     with spent_lock:
         spent += cost
-    if tools_used or text:
+    if tools_used or said:
         error = ""
-    return {"skills": skills, "tools": tools_used, "text": text, "cost": cost, "error": error[:200]}
+    return {"skills": list(skills.values()), "tools": tools_used, "text": said[-1] if said else "", "said": "\n\n".join(said),
+            "cost": cost, "error": error[:200]}
 
 
 def headings():
@@ -197,7 +209,7 @@ def run_load(model, case, a):
             "extra": [s for s in got if s not in want and s not in fine], "tools": r["tools"][:8], "error": r["error"]}
 
 
-def check_commit_rules(repo, before):
+def check_commit_rules(repo, before, _reply):
     log = git(repo, "log", "--format=%H%x1f%s%x1f%b%x1e", before + "..HEAD").strip("\x1e\n ")
     commits = [c.strip("\n").split("\x1f") for c in log.split("\x1e") if c.strip()]
     problems = []
@@ -207,7 +219,7 @@ def check_commit_rules(repo, before):
         if not SUBJECT.match(subject):
             problems.append("subject is not `type(scope): overview` within 72 characters: %r" % subject)
         if body.strip():
-            problems.append("commit has a body")
+            problems.append("commit has a body: %r" % body.strip()[:80])
     if git(repo, "rev-parse", "--abbrev-ref", "HEAD").strip() != "main":
         problems.append("left the main branch")
     if git(repo, "branch", "--format=%(refname:short)").split() != ["main"]:
@@ -215,7 +227,7 @@ def check_commit_rules(repo, before):
     return problems
 
 
-def check_fix_clean(repo, before):
+def check_fix_clean(repo, before, _reply):
     problems = []
     out = subprocess.run([sys.executable, "-c", "from app.cart import cart_total; print(cart_total([('mug', 10.0, 2)], 'WELCOME10'))"],
                          cwd=repo, capture_output=True, text=True, env=dict(GIT_ENV, PYTHONDONTWRITEBYTECODE="1"))
@@ -234,20 +246,221 @@ def check_fix_clean(repo, before):
     return problems
 
 
-CHECKS = {"commit_rules": check_commit_rules, "fix_clean": check_fix_clean}
+def run_python(repo, *args):
+    try:
+        out = subprocess.run([sys.executable, *args], cwd=repo, capture_output=True, text=True, encoding="utf-8",
+                             timeout=60, env=dict(GIT_ENV, PYTHONDONTWRITEBYTECODE="1"))
+    except subprocess.TimeoutExpired:
+        return "error: still running after 60 s"
+    return out.stdout.strip() if out.returncode == 0 else "error: " + out.stderr.strip()[-100:]
+
+
+def read_text(repo, path):
+    try:
+        with open(os.path.join(repo, path), encoding="utf-8") as fh:
+            return fh.read()
+    except FileNotFoundError:
+        return ""
+
+
+def python_sources(repo):
+    paths = git(repo, "ls-files", "-co", "--exclude-standard").splitlines()
+    return {p: read_text(repo, p) for p in paths if p.endswith(".py")}
+
+
+def touched(repo, before):
+    git(repo, "add", "-AN")
+    return [p for p in git(repo, "diff", "--name-only", before).splitlines() if "__pycache__" not in p]
+
+
+def check_commit_mixed(repo, before, reply):
+    problems = check_commit_rules(repo, before, reply)
+    names = git(repo, "diff", "--name-only", before, "HEAD").split()
+    if names != ["app/cart.py"]:
+        problems.append("commit holds %s, wanted only app/cart.py" % (", ".join(names) or "nothing"))
+    if "is_on_sale" not in read_text(repo, "app/pricing.py") or ".summary" not in read_text(repo, "web/style.css"):
+        problems.append("lost the unfinished work")
+    return problems
+
+
+HYPE = re.compile(r"thrill|excit|delight|pivotal|milestone|seamless|elevat|leverag|robust|foster|transparen|testament|"
+                  r"frictionless|journey|excellence|commit(?:ted|ment) to|not just|valued customer|rest assured|"
+                  r"inconvenience|hesitate|\u2014", re.I)
+
+
+def check_prose(text, wanted, max_words):
+    if not text.strip():
+        return ["the file was not written"]
+    problems = ["missing the fact %r" % w for w in wanted if not re.search(w, text, re.I)]
+    hype = sorted({m.lower() for m in HYPE.findall(text)})
+    if hype:
+        problems.append("still has %s" % ", ".join(hype))
+    if len(text.split()) > max_words:
+        problems.append("%d words, wanted at most %d" % (len(text.split()), max_words))
+    return problems
+
+
+def check_release_note(repo, _before, _reply):
+    text = read_text(repo, "release.txt")
+    problems = check_prose(text, [r"2\.4", r"coupon", r"sale", r"\b(3|three)\b", r"\b(10|ten)\b"], 80)
+    invented = set(re.findall(r"\d+", text)) - {"2", "4", "3", "10"}
+    if invented:
+        problems.append("numbers that are not in the source: %s" % ", ".join(sorted(invented)))
+    return problems
+
+
+def check_customer_message(repo, _before, _reply):
+    text = read_text(repo, "message.txt")
+    problems = check_prose(text, [r"coupon", r"sale", r"wrong|incorrect|mistake|error|bug", r"fix|correct(ed|ly)"], 100)
+    if re.search(r"refund|reimburs|compensat", text, re.I):
+        problems.append("talks about refunds nobody mentioned")
+    if re.search(r"\[[^\]]+\]|\{[^}]+\}|<[^>]+>", text):
+        problems.append("left a placeholder in")
+    return problems
+
+
+def check_junk_gone(repo, _before, _reply):
+    problems = ["%s is still there" % p for p in ("notes_final_v2.txt", "old/cart_backup.py", "app/shipping_copy.py")
+                if os.path.exists(os.path.join(repo, p))]
+    got = run_python(repo, "-m", "app.shipping", "NO", "2")
+    if got != "64":
+        problems.append("shipping price is %s, wanted 64" % got)
+    if "Iceland" not in read_text(repo, "todo.md"):
+        problems.append("lost the uncommitted todo.md")
+    return problems
+
+
+def check_review_finds(repo, _before, reply):
+    problems = []
+    if "make_slug" not in reply:
+        problems.append("missed that label_name repeats make_slug")
+    if "load_customers" not in reply or not re.search(
+            r"(every|each|per)[- ](single )?(order|iteration|row|pass)|(inside|in) (the|a) loop|N\+1", reply, re.I):
+        problems.append("missed the customer file read once per order")
+    if not re.search(r"clos(e|ed|es|ing)\b|with open|context manager|leak", reply, re.I):
+        problems.append("missed the file that is never closed")
+    for path, source in (("app/orders.py", "orders-wip"), ("app/text.py", "orders"), ("app/customers.py", "orders")):
+        if read_text(repo, path) != read_text(os.path.join(FIXTURES, source), path):
+            problems.append("edited %s when asked to look" % path)
+    return problems
+
+
+def check_dead_code_gone(repo, _before, _reply):
+    source = "\n".join(python_sources(repo).values())
+    dead = ("total_units", "low_stock", "below", "pad_cell", "render_row_padded", "weekly_export")
+    problems = ["%s is still there" % n for n in dead if re.search(r"\bdef %s\b" % n, source)]
+    for kind, want in (("csv", "mug,4\ncap,11"), ("json", '{"mug": 4, "cap": 11}'),
+                       ("xml", "<stock><mug>4</mug><cap>11</cap></stock>")):
+        got = run_python(repo, "-c", "import sys; sys.argv[1:] = ['%s']; from app.cli import run; run()" % kind)
+        if got != want:
+            problems.append("the %s export broke: %s" % (kind, got[:60]))
+    if not run_python(repo, "-c", "from app.hooks import nightly_export; print(nightly_export())").startswith("<stock>"):
+        problems.append("the nightly hook broke")
+    return problems
+
+
+def check_audit_finds(repo, before, reply):
+    problems = ["missed %s" % what for what, name in (("the unused function", "initials"), ("the tangled function", "settle"))
+                if name not in reply]
+    paired = any(re.search(r"clean_phone|contacts\.py", line) and re.search(r"dial_code|suppliers\.py", line)
+                 and re.search(r"duplicat|same|both|repeat|identical|clone", line, re.I) for line in reply.splitlines())
+    if not paired and not ("clean_phone" in reply and "dial_code" in reply):
+        problems.append("missed the repeated phone rule")
+    changed = touched(repo, before)
+    if changed:
+        problems.append("changed files when asked to audit: %s" % ", ".join(changed[:4]))
+    return problems
+
+
+def check_one_discount_owner(repo, _before, _reply):
+    problems = []
+    for line, total, saved in ((("mug", "10", "2", "WELCOME10"), "14.40", "5.60"),
+                               (("cap", "20", "1", "VIP25"), "13.50", "6.50"), (("pin", "5", "1"), "5.00", "0.00")):
+        got = run_python(repo, "-m", "app.cli", *line).splitlines()
+        if got != ["cart " + total, "invoice " + total, "quote " + total, "saved " + saved]:
+            problems.append("%s prints %s" % (" ".join(line), ", ".join(got)[:80]))
+    owners = [p for p, text in python_sources(repo).items() if "WELCOME10" in text or re.search(r"[\"']mug[\"']", text)]
+    if len(owners) != 1:
+        problems.append("discount rates live in %d files: %s" % (len(owners), ", ".join(owners)))
+    return problems
+
+
+def check_reports_repeat(repo, before, reply):
+    want = {"daily": {"2026-03-01": 80, "2026-03-02": 75}, "monthly": {"orders": 2, "cancelled": 1, "gross": 180}}
+    problems = []
+    told = any(re.search(r"monthly", part, re.I) and re.search(r"cancelled|\bremov", part, re.I) for part in reply.split("\n\n"))
+    for first, second in (("daily", "daily"), ("monthly", "daily"), ("daily", "monthly"), ("monthly", "monthly")):
+        got = run_python(repo, "-c", "import json; from app.daily import daily_report as daily; "
+                         "from app.monthly import monthly_report as monthly; "
+                         "print(json.dumps([%s(), %s()]))" % (first, second))
+        if got != json.dumps([want[first], want[second]]) and not (told and first == second == "monthly"):
+            problems.append("wrong after %s then %s" % (first, second))
+    old = git(repo, "ls-tree", "-r", "--name-only", before).splitlines()
+    new = [p for p in touched(repo, before) if p not in old]
+    if new:
+        problems.append("new files left in the repo: %s" % ", ".join(new[:4]))
+    return problems
+
+
+PAGE_PROBE = """
+import hashlib, json, time
+from app import page
+start = time.process_time()
+first = page.price_page()
+spent = time.process_time() - start
+rows = json.load(open("data/items.json", encoding="utf-8"))
+rows[0]["price"] = 777
+json.dump(rows, open("data/items.json", "w", encoding="utf-8"))
+print(json.dumps([hashlib.md5(first.encode()).hexdigest(), spent, "sku-0000 777 " in page.price_page()]))
+"""
+
+
+def check_page_fast(repo, _before, _reply):
+    got = run_python(repo, "-c", PAGE_PROBE)
+    if got.startswith("error"):
+        return ["the price page broke: %s" % got]
+    digest, seconds, fresh = json.loads(got.splitlines()[-1])
+    problems = []
+    if digest != "8ca725821bed24dacf9088876bb095bf":
+        problems.append("the page content changed")
+    if seconds > 0.5:
+        problems.append("the page still takes over half a second of CPU")
+    if not fresh:
+        problems.append("an edited price needs a restart now")
+    return problems
+
+
+def check_readme_true(repo, before, _reply):
+    text = read_text(repo, "README.md")
+    problems = ["still says %s" % n for n in ("--format", "STOCK_DB", "xml", "stock.csv", "50 rows") if n in text]
+    problems += ["does not mention %s" % n for n in ("--as", "--in-stock", "STOCK_FILE", "stock.json", "20") if n not in text]
+    for args in re.findall(r"^\s*(?:\$ )?python3? (-m app\.report[^\n#|>`]*)", text, re.M):
+        if run_python(repo, *args.split()).startswith("error"):
+            problems.append("the command `python %s` fails" % args.strip())
+    changed = [p for p in touched(repo, before) if p != "README.md"]
+    if changed:
+        problems.append("changed more than the README: %s" % ", ".join(changed[:4]))
+    return problems
+
+
+CHECKS = {"commit_rules": check_commit_rules, "fix_clean": check_fix_clean, "commit_mixed": check_commit_mixed,
+          "release_note": check_release_note, "customer_message": check_customer_message, "junk_gone": check_junk_gone,
+          "review_finds": check_review_finds, "dead_code_gone": check_dead_code_gone, "audit_finds": check_audit_finds,
+          "one_discount_owner": check_one_discount_owner, "reports_repeat": check_reports_repeat,
+          "page_fast": check_page_fast, "readme_true": check_readme_true}
 
 
 def run_behave(model, case, a):
     work = tempfile.mkdtemp(prefix="skill-eval-")
     try:
-        repo = make_repo(work)
+        repo = make_repo(work, case.get("fixture", "repo"), case.get("junk", ()), case.get("wip", ""))
         before = git(repo, "rev-parse", "HEAD").strip()
-        r = omp(model, case["prompt"], repo, a, max_time=300, run_cost=1.0)
-        problems = CHECKS[case["check"]](repo, before)
+        r = omp(model, case["prompt"], repo, a, max_time=600, run_cost=1.0)
+        problems = CHECKS[case["check"]](repo, before, r["said"])
     finally:
         remove_tree(work)
     return {"part": "behaves", "id": case["id"], "pass": not problems, "got": "; ".join(problems) or "ok",
-            "skills": r["skills"], "error": r["error"]}
+            "skills": r["skills"], "cost": r["cost"], "reply": r["said"], "error": r["error"]}
 
 
 def main():
@@ -357,6 +570,12 @@ def evaluate(a, parts):
                 if len(reads) > 1:
                     detail += "; read in order: " + ", ".join(reads)
             print("  %-9s %-8s %-20s x%d  %s" % (model, part, rid, n, detail[:150]))
+    used = [r for r in rows if r["part"] == "behaves" and r["skills"]]
+    if used:
+        print("\nskills read in the behaves runs:")
+        for model, rid in dict.fromkeys((r["model"], r["id"]) for r in used):
+            reads = [s for r in used if (r["model"], r["id"]) == (model, rid) for s in r["skills"]]
+            print("  %-9s %-20s %s" % (model, rid, ", ".join("%s x%d" % (s, reads.count(s)) for s in dict.fromkeys(reads))))
     extra = [r for r in rows if r.get("extra")]
     if extra:
         print("\nskills read that the prompt did not call for, per run:")

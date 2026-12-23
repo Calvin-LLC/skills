@@ -1,0 +1,2 @@
+- ask the courier about Monday pickups
+- Iceland needs its own rate before March

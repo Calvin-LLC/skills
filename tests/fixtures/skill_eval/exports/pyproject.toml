@@ -1,0 +1,9 @@
+[project]
+name = "shop-export"
+version = "1.0"
+
+[project.scripts]
+shop-export = "app.cli:run"
+
+[project.entry-points."shop.hooks"]
+nightly = "app.hooks:nightly_export"
