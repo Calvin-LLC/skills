@@ -102,6 +102,7 @@ HOOK_ENV = ('GIT_DIR', 'GIT_INDEX_FILE', 'GIT_WORK_TREE', 'GIT_PREFIX')
 
 def run_git(root, *args):
     env = {k: v for k, v in os.environ.items() if k not in HOOK_ENV}
+    env['LC_ALL'] = 'C'
     try:
         p = subprocess.run(('git', '-C', root, '-c', 'core.quotepath=off') + args, stdout=subprocess.PIPE,
                            stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, env=env)
@@ -488,9 +489,9 @@ if __name__ == '__main__':
     try:
         code = main()
     except SprawlError as exc:
-        print('ERROR sprawl: %s' % exc)
+        print('ERROR sprawl: %s' % ' '.join(str(exc).split()))
         code = 2
     except Exception as exc:  # a crash must never read as a pass
-        print('ERROR sprawl: unexpected %s: %s' % (type(exc).__name__, exc))
+        print('ERROR sprawl: unexpected %s: %s' % (type(exc).__name__, ' '.join(str(exc).split())))
         code = 2
     sys.exit(code)

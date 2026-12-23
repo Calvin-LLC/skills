@@ -205,10 +205,10 @@ def main(argv=None):
             len(result['files']), sum(1 for c in result['pairs'] if not c['expected']), result['commits'] - result['bulk_skipped']))
         return 0
     except HotspotError as exc:
-        print('ERROR hotspots: %s' % exc)
+        print('ERROR hotspots: %s' % ' '.join(str(exc).split()))
         return 2
     except Exception as exc:  # a crash must not read as an empty, clean result
-        print('ERROR hotspots: unexpected %s: %s' % (type(exc).__name__, exc))
+        print('ERROR hotspots: unexpected %s: %s' % (type(exc).__name__, ' '.join(str(exc).split())))
         return 2
 
 
