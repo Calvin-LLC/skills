@@ -18,11 +18,14 @@ def label_name(name):
     return out.rstrip("-")
 
 
-def packing_rows(orders, customers_path):
-    rows = []
+def shipping_fee(order):
+    return 0 if order["total"] > 500 else 49
+
+
+def packing_rows(orders, customers_path, rows=[]):
     for order in orders:
         customer = load_customers(customers_path)[order["customer"]]
-        rows.append((order["id"], order["item"], label_name(customer["name"])))
+        rows.append((order["id"], order["item"], label_name(customer["name"]), shipping_fee(order)))
     return rows
 
 

@@ -1,0 +1,5 @@
+[
+  {"sku": "mug", "qty": 4}, {"sku": "cap", "qty": 2}, {"sku": "pin", "qty": 9}, {"sku": "mug", "qty": 1},
+  {"sku": "cap", "qty": 7}, {"sku": "pin", "qty": 3}, {"sku": "mug", "qty": 5}, {"sku": "cap", "qty": 6},
+  {"sku": "pin", "qty": 2}, {"sku": "mug", "qty": 8}, {"sku": "cap", "qty": 1}, {"sku": "pin", "qty": 4}
+]

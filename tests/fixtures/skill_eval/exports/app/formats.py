@@ -1,4 +1,7 @@
 import json
+import os
+
+XML_HEADER = '<?xml version="1.0"?>'
 
 
 def render_csv(rows):

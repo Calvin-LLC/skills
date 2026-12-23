@@ -8,4 +8,6 @@ def invoice_total(sku, price, qty, coupon):
         off += 10
     elif coupon == "VIP25":
         off += 25
+    elif coupon == "STAFF50":
+        off += 50
     return round(price * qty * (100 - off) / 100, 2)

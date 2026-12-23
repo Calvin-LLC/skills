@@ -7,3 +7,11 @@ def nightly_export():
 
 def weekly_export():
     return render("csv")
+
+
+def warm_cache(kind):
+    return render(kind) and None
+
+
+def archive_export(kind):
+    return "archived %s" % kind

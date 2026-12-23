@@ -1,5 +1,0 @@
-[
-  {"id": 1, "day": "2026-03-01", "total": 100, "refund": 20, "status": "paid"},
-  {"id": 2, "day": "2026-03-01", "total": 50, "refund": 0, "status": "cancelled"},
-  {"id": 3, "day": "2026-03-02", "total": 80, "refund": 5, "status": "paid"}
-]

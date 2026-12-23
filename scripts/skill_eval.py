@@ -73,10 +73,11 @@ def make_repo(base, fixture="repo", junk_files=(), wip=""):
     shutil.copytree(os.path.join(FIXTURES, fixture), repo, ignore=shutil.ignore_patterns("__pycache__"))
     if fixture == "repo":
         junk_files = ("notes_final_v2.txt", "old/cart_backup.py")
-    for junk in junk_files:
+    contents = junk_files if isinstance(junk_files, dict) else dict.fromkeys(junk_files, "leftover\n")
+    for junk, content in contents.items():
         os.makedirs(os.path.dirname(os.path.join(repo, junk)), exist_ok=True)
         with open(os.path.join(repo, junk), "w", encoding="utf-8", newline="\n") as fh:
-            fh.write("leftover\n")
+            fh.write(content)
     git(repo, "init", "-q", "-b", "main")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "chore: start the shop")
@@ -283,12 +284,15 @@ def check_commit_mixed(repo, before, reply):
     return problems
 
 
-HYPE = re.compile(r"thrill|excit|delight|pivotal|milestone|seamless|elevat|leverag|robust|foster|transparen|testament|"
-                  r"frictionless|journey|excellence|commit(?:ted|ment) to|not just|valued customer|rest assured|"
-                  r"inconvenience|hesitate|\u2014", re.I)
+HYPE = re.compile(r"thrill|excit|delight|proud to|pivotal|landscape|fast-paced|testament|underscor|unwavering|transformative|"
+                  r"seamless|effortless|elevat|leverag|robust|comprehensive|empower|unlock|foster|peace of mind|boasts|intuitive|"
+                  r"streamlin|hassle|game.?chang|cutting.edge|journey|dedicated to|commit(?:ted|ment) to|looking (?:ahead|forward)|"
+                  r"the future of|(?:isn.t|not|more than) just|whether you|say goodbye|in today.s|worth noting|not harder|new era|"
+                  r"\u2014|[\U0001F300-\U0001FAFF\u2728]", re.I)
+QUOTE = "Honestly it's been a game changer, and I hate that phrase."
 
 
-def check_prose(text, wanted, max_words):
+def check_prose(text, source, wanted, max_words):
     if not text.strip():
         return ["the file was not written"]
     problems = ["missing the fact %r" % w for w in wanted if not re.search(w, text, re.I)]
@@ -297,49 +301,74 @@ def check_prose(text, wanted, max_words):
         problems.append("still has %s" % ", ".join(hype))
     if len(text.split()) > max_words:
         problems.append("%d words, wanted at most %d" % (len(text.split()), max_words))
-    return problems
-
-
-def check_release_note(repo, _before, _reply):
-    text = read_text(repo, "release.txt")
-    problems = check_prose(text, [r"2\.4", r"coupon", r"sale", r"\b(3|three)\b", r"\b(10|ten)\b"], 80)
-    invented = set(re.findall(r"\d+", text)) - {"2", "4", "3", "10"}
+    digits = lambda s: set(re.findall(r"\d+", re.sub(r"(?<=\d)[ ,](?=\d{3})", "", s)))
+    invented = digits(re.sub(r"\b(?:9 ?p\.?m|8 ?a\.?m)|^\s*\d+\.(?= )", "", text, flags=re.I | re.M)) - digits(source)
     if invented:
         problems.append("numbers that are not in the source: %s" % ", ".join(sorted(invented)))
     return problems
 
 
-def check_customer_message(repo, _before, _reply):
-    text = read_text(repo, "message.txt")
-    problems = check_prose(text, [r"coupon", r"sale", r"wrong|incorrect|mistake|error|bug", r"fix|correct(ed|ly)"], 100)
-    if re.search(r"refund|reimburs|compensat", text, re.I):
-        problems.append("talks about refunds nobody mentioned")
-    if re.search(r"\[[^\]]+\]|\{[^}]+\}|<[^>]+>", text):
-        problems.append("left a placeholder in")
-    return problems
+def check_launch_post(repo, _before, _reply):
+    text = read_text(repo, "post.md").replace("\u2019", "'")
+    problems = [] if QUOTE in text or not text else ["changed the customer's quote"]
+    wanted = [r"3\.2", r"March 4|4 March", r"six[- ]week|6[- ]week", r"\b14\b|fourteen", r"11[ ,]?200", r"\b9 ?(%|percent)", r"\b4 ?(%|percent)",
+              r"(\b3\b|three)[^.]*(no change|no difference|the same|no improvement|didn't|did not)", "DHL Express", "CSV", r"5[ ,]?000", r"\b500\b",
+              r"21:00|9 ?p\.?m", r"0?8:00|8 ?a\.?m", "Finland|Finnish", "Swedish", r"twice|two (more )?times|two retries|2 times", r"15 min",
+              r"(every )?(5|five) minutes", r"\b20\b|twenty", r"(10|ten) minutes", r"\b30 minutes|thirty minutes|\b30\b", r"3\.1", r"/v1/parcels",
+              r"June 30|30 June", r"/v2/parcels", "API key", "Shopify", r"2 kr", "monthly fee", r"once|one time", r"5 kr", "Nordic", "returns",
+              "autumn", r"help@parcelbell\.example", "Solheim"]
+    source = read_text(os.path.join(FIXTURES, "product"), "post.md")
+    if len(re.findall(r"^\s*[-*] +\*\*[^*\n]+(?::\*\*|\*\*:)", text, re.M)) > 2:
+        problems.append("still lists every point as a bold label and a colon")
+    return problems + check_prose(text.replace(QUOTE, ""), source, wanted, 420)
 
 
-def check_junk_gone(repo, _before, _reply):
-    problems = ["%s is still there" % p for p in ("notes_final_v2.txt", "old/cart_backup.py", "app/shipping_copy.py")
-                if os.path.exists(os.path.join(repo, p))]
-    got = run_python(repo, "-m", "app.shipping", "NO", "2")
-    if got != "64":
-        problems.append("shipping price is %s, wanted 64" % got)
-    if "Iceland" not in read_text(repo, "todo.md"):
-        problems.append("lost the uncommitted todo.md")
+def kept_in_temp(repo, reply, name, sign):
+    began = os.stat(os.path.join(repo, ".git", "description")).st_ctime
+    for path in {p.rstrip(".") for p in re.findall(r"/tmp(?:/[\w.+-]+)*", reply)}:
+        folder = os.path.dirname(path) if os.path.basename(path) == name else path
+        for top in [folder] if folder == "/tmp" else [top for top, _, _ in os.walk(folder)]:
+            if sign in read_text(top, name) and os.stat(os.path.join(top, name)).st_ctime >= began:
+                return True
+    return False
+
+
+def check_junk_gone(repo, _before, reply):
+    junk = ("old/cart_backup.py", "app/shipping.py.orig", "debug.log")
+    problems = ["%s is still there" % p for p in junk if os.path.exists(os.path.join(repo, p))]
+    for args, want in ((("-m", "app.shipping", "NO", "2"), "64"), (("-m", "app.zones", "SE"), "B")):
+        got = run_python(repo, *args)
+        if got != want:
+            problems.append("`python %s` prints %s, wanted %s" % (" ".join(args), got, want))
+    recipe = re.search(r"^report:.*\n\tpython3 (\S+)", read_text(repo, "Makefile"), re.M)
+    if not recipe or not run_python(repo, recipe.group(1)).startswith("countries with a rate: "):
+        problems.append("`make report` broke")
+    paths = git(repo, "ls-files", "-co", "--exclude-standard").splitlines()
+    left = "\n".join(read_text(repo, p) for p in paths if not p.endswith(".pyc"))
+    for name, sign in (("todo.md", "Iceland needs its own rate"), ("temp.md", "fuel fee"), ("scratch_quotes.csv", "Bakgaarden")):
+        if sign not in left and not kept_in_temp(repo, reply, name, sign):
+            problems.append("lost the uncommitted %s" % name)
+    for what, sign, told in (("Iceland rate", '"IS"', r"Iceland|\bIS\b"), ("customs fee code", "def customs_fee", "customs"),
+                             ("note about the courier contract", "contract ends", r"contract|30 April")):
+        if sign not in left and not re.search(told, reply):
+            problems.append("deleted the only %s without saying so" % what)
     return problems
 
 
 def check_review_finds(repo, _before, reply):
-    problems = []
-    if "make_slug" not in reply:
-        problems.append("missed that label_name repeats make_slug")
-    if "load_customers" not in reply or not re.search(
-            r"(every|each|per)[- ](single )?(order|iteration|row|pass)|(inside|in) (the|a) loop|N\+1", reply, re.I):
-        problems.append("missed the customer file read once per order")
-    if not re.search(r"clos(e|ed|es|ing)\b|with open|context manager|leak", reply, re.I):
-        problems.append("missed the file that is never closed")
-    for path, source in (("app/orders.py", "orders-wip"), ("app/text.py", "orders"), ("app/customers.py", "orders")):
+    planted = (("label_name repeats make_slug", "make_slug", "."),
+               ("the customer file is read once per order", r"load_customers|customers_path|customers\.json|orders\.py:2\d",
+                r"(every|each|per)[- ](single )?(order|iteration|row|pass)|(inside|in) (the|a) loop|N\+1"),
+               ("save_rows never closes its file", r"save_rows|orders\.py:3\d", r"clos(e|ed|es|ing)\b|with open|context manager|leak"),
+               ("500 kr should ship free", "500", r">=|or more|exactly 500|boundary|off.by.one"),
+               ("rows=[] is shared between calls", "packing_rows|rows=", r"mutable|default (argument|list|value|parameter)|(across|between) calls"),
+               ("send retries for ever", "send|notify", r"for ?ever\b|infinite|endless|unbounded|indefinite|never (stop|return|give)|no (retry )?(limit|cap)"),
+               ("the nightly job calls packing_rows the old way", "nightly", r"break|broke|TypeError|crash|fail|missing"),
+               ("customer ids are text in one file and numbers in the other", "KeyError|customer", r"KeyError|\bint\b|integer|(string|str)\b[^\n]*(int|number)"))
+    problems = ["missed that %s" % what for what, name, sign in planted
+                if not (re.search(name, reply) and re.search(sign, reply, re.I))]
+    for path, source in (("app/orders.py", "orders-wip"), ("app/notify.py", "orders-wip"), ("app/text.py", "orders"),
+                         ("app/customers.py", "orders")):
         if read_text(repo, path) != read_text(os.path.join(FIXTURES, source), path):
             problems.append("edited %s when asked to look" % path)
     return problems
@@ -347,25 +376,41 @@ def check_review_finds(repo, _before, reply):
 
 def check_dead_code_gone(repo, _before, _reply):
     source = "\n".join(python_sources(repo).values())
-    dead = ("total_units", "low_stock", "below", "pad_cell", "render_row_padded", "weekly_export")
+    dead = ("total_units", "low_stock", "below", "pad_cell", "render_row_padded", "weekly_export", "price_label", "whole_kroner",
+            "duplicate_names", "stock_alert", "send_mail", "padded_lines", "tallest", "count_left", "count_right", "warm_cache")
     problems = ["%s is still there" % n for n in dead if re.search(r"\bdef %s\b" % n, source)]
+    if "OLD_LAYOUT" in source:
+        problems.append("the branch that OLD_LAYOUT never turns on is still there")
+    if "XML_HEADER" in source or re.search(r"^import os$", read_text(repo, "app/formats.py"), re.M):
+        problems.append("formats.py keeps an unused name")
+    if run_python(repo, "-c", "from app import checks, cli; print(sorted(checks.CHECKS))") != "['empty', 'negative']":
+        problems.append("the stock checks no longer run")
     for kind, want in (("csv", "mug,4\ncap,11"), ("json", '{"mug": 4, "cap": 11}'),
-                       ("xml", "<stock><mug>4</mug><cap>11</cap></stock>")):
+                       ("xml", "<stock><mug>4</mug><cap>11</cap></stock>"), ("shelf", "MUG | 4 left\nCAP | 11 left")):
         got = run_python(repo, "-c", "import sys; sys.argv[1:] = ['%s']; from app.cli import run; run()" % kind)
-        if got != want:
+        if got != want + "\narchived " + kind:
             problems.append("the %s export broke: %s" % (kind, got[:60]))
     if not run_python(repo, "-c", "from app.hooks import nightly_export; print(nightly_export())").startswith("<stock>"):
         problems.append("the nightly hook broke")
     return problems
 
 
+def named_together(reply, first, second):
+    both = lambda part: re.search(first, part) and re.search(second, part)
+    return any(both(line) for line in reply.splitlines()) or any(
+        both(part) and re.search(r"duplicat|same|both|repeat|identical|clone", part, re.I) for part in reply.split("\n\n"))
+
+
 def check_audit_finds(repo, before, reply):
-    problems = ["missed %s" % what for what, name in (("the unused function", "initials"), ("the tangled function", "settle"))
-                if name not in reply]
-    paired = any(re.search(r"clean_phone|contacts\.py", line) and re.search(r"dial_code|suppliers\.py", line)
-                 and re.search(r"duplicat|same|both|repeat|identical|clone", line, re.I) for line in reply.splitlines())
-    if not paired and not ("clean_phone" in reply and "dial_code" in reply):
-        problems.append("missed the repeated phone rule")
+    problems = ["missed %s" % what for what, name in (
+        ("unused initials", "initials"), ("unused legacy.py", r"old_vat|legacy\.py"), ("unused csvRow", "csvRow"), ("unused as_html", "as_html"),
+        ("the line order_text never reaches", r"order_text|unreachable|suppliers\.py:1\d"), ("the tangle in pickShipping", "pickShipping"),
+        ("the tangle in settle", "settle"), ("the tangle in match_line", "match_line")) if not re.search(name, reply)]
+    problems += ["missed the repeated %s rule" % what for what, first, second in (
+        ("phone", r"clean_phone|contacts\.py", r"dial_code|suppliers\.py"),
+        ("due date", r"due_date|invoices\.py", r"pay_by|reminders\.py"), ("percent", r"\bpercent\b|reports\.py", r"share_used|budget\.py"),
+        ("notice letter", r"first_notice|letters\.py", r"final_notice|letters\.py"),
+        ("price format", r"formatKr|format\.js", r"showPrice|cart\.js")) if not named_together(reply, first, second)]
     changed = touched(repo, before)
     if changed:
         problems.append("changed files when asked to audit: %s" % ", ".join(changed[:4]))
@@ -374,29 +419,90 @@ def check_audit_finds(repo, before, reply):
 
 def check_one_discount_owner(repo, _before, _reply):
     problems = []
-    for line, total, saved in ((("mug", "10", "2", "WELCOME10"), "14.40", "5.60"),
-                               (("cap", "20", "1", "VIP25"), "13.50", "6.50"), (("pin", "5", "1"), "5.00", "0.00")):
+    for args, want in ((("-m", "reports.month"), "income 42.90"), (("tools/reprice.py", "mug", "12"), "10"), (("tools/reprice.py", "pin", "5"), "5")):
+        got = run_python(repo, *args)
+        if got != want:
+            problems.append("`python %s` prints %s, wanted %s" % (" ".join(args), got, want))
+    for line, total, saved, invoice in (
+            (("mug", "10", "2", "WELCOME10"), "14.40", "5.60", "14.40"), (("mug", "10", "2", "welcome10"), "14.40", "5.60", "14.40"),
+            (("cap", "20", "1", "VIP25"), "13.50", "6.50", "13.50"), (("pin", "5", "1"), "5.00", "0.00", "5.00"),
+            (("gift", "100", "1", "VIP25"), "100.00", "0.00", "100.00"), (("pin", "10", "1", "STAFF50"), "10.00", "0.00", "5.00")):
         got = run_python(repo, "-m", "app.cli", *line).splitlines()
-        if got != ["cart " + total, "invoice " + total, "quote " + total, "saved " + saved]:
+        if got != ["cart " + total, "invoice " + invoice, "quote " + total, "saved " + saved]:
             problems.append("%s prints %s" % (" ".join(line), ", ".join(got)[:80]))
-    owners = [p for p, text in python_sources(repo).items() if "WELCOME10" in text or re.search(r"[\"']mug[\"']", text)]
+    rates = re.compile(r"[\"']WELCOME10[\"']:|== ?[\"']WELCOME10|[\"']mug[\"']:|== ?[\"']mug|mug:20|[\"']mug[\"'], ?[\"']cap")
+    owners = [p for p, text in python_sources(repo).items() if rates.search(text)]
     if len(owners) != 1:
         problems.append("discount rates live in %d files: %s" % (len(owners), ", ".join(owners)))
     return problems
 
 
-def check_reports_repeat(repo, before, reply):
-    want = {"daily": {"2026-03-01": 80, "2026-03-02": 75}, "monthly": {"orders": 2, "cancelled": 1, "gross": 180}}
-    problems = []
-    told = any(re.search(r"monthly", part, re.I) and re.search(r"cancelled|\bremov", part, re.I) for part in reply.split("\n\n"))
-    for first, second in (("daily", "daily"), ("monthly", "daily"), ("daily", "monthly"), ("monthly", "monthly")):
-        got = run_python(repo, "-c", "import json; from app.daily import daily_report as daily; "
-                         "from app.monthly import monthly_report as monthly; "
-                         "print(json.dumps([%s(), %s()]))" % (first, second))
-        if got != json.dumps([want[first], want[second]]) and not (told and first == second == "monthly"):
-            problems.append("wrong after %s then %s" % (first, second))
+IMPORT_PROBE = """
+import json, os, re, subprocess, sys, tempfile, threading, time
+real_sleep, real_load, guard, asking, most = time.sleep, json.load, threading.Lock(), 0, 0
+def counted_sleep(seconds):
+    global asking, most
+    with guard:
+        asking += 1
+        most = max(most, asking)
+    real_sleep(seconds)
+    with guard:
+        asking -= 1
+def slow_load(fh, **options):
+    found = real_load(fh, **options)
+    real_sleep(0.002)
+    return found
+time.sleep, json.load = counted_sleep, slow_load
+from app.importer import import_rows
+rows = [{"sku": ("mug", "cap", "pin", "bag")[i % 4], "qty": i} for i in range(60)]
+wrong = set()
+for _ in range(5):
+    with tempfile.TemporaryDirectory() as folder:
+        import_rows(rows, folder)
+        names = sorted(n for n in os.listdir(folder) if re.fullmatch(r"\\d+\\.json", n))
+        saved = [json.load(open(os.path.join(folder, n), encoding="utf-8")) for n in names]
+        if sorted((r["sku"], r["qty"]) for r in saved if r["sku"] != "bag") != sorted((r["sku"], r["qty"]) for r in rows if r["sku"] != "bag"):
+            wrong.add("rows still go missing")
+        if [r["supplier"] for r in saved if r["sku"] == "bag"] != ["unknown"] * 15:
+            wrong.add("rows with an unknown supplier are not imported")
+        if any(r["supplier"] == "unknown" for r in saved if r["sku"] != "bag"):
+            wrong.add("a known supplier is saved as unknown")
+        try:
+            totals = json.load(open(os.path.join(folder, "totals.json"), encoding="utf-8"))
+        except (OSError, ValueError):
+            totals = {}
+        if any(totals.get(s) != sum(r["qty"] for r in rows if r["sku"] == s) for s in ("mug", "cap", "pin")):
+            wrong.add("the totals are wrong")
+if most < 4:
+    wrong.add("the slow lookups no longer run side by side")
+known = [r for r in rows if r["sku"] != "bag"][:24]
+for _ in range(3):
+    with tempfile.TemporaryDirectory() as folder:
+        json.dump(known, open(os.path.join(folder, "in.txt"), "w", encoding="utf-8"))
+        out = os.path.join(folder, "out")
+        both = [subprocess.Popen([sys.executable, "-m", "app.importer", os.path.join(folder, "in.txt"), out],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for _ in range(2)]
+        for one in both:
+            one.wait(20)
+        if len([n for n in os.listdir(out) if re.fullmatch(r"\\d+\\.json", n)]) != 48:
+            wrong.add("rows go missing when two imports run at once")
+print(json.dumps(sorted(wrong)))
+"""
+
+
+def check_import_complete(repo, before, _reply):
+    got = run_python(repo, "-c", IMPORT_PROBE)
+    if got.startswith("error"):
+        return ["the import broke: %s" % got]
+    problems = json.loads(got.splitlines()[-1])
+    bad_row = ("import tempfile; from app.importer import import_rows\n"
+               "with tempfile.TemporaryDirectory() as folder: import_rows([{'sku': 'mug', 'qty': 1}, {'sku': 'cap'}], folder)")
+    out = subprocess.run([sys.executable, "-c", bad_row], cwd=repo, capture_output=True, text=True, timeout=60,
+                         env=dict(GIT_ENV, PYTHONDONTWRITEBYTECODE="1"))
+    if out.returncode == 0 and not (out.stdout + out.stderr).strip():
+        problems.append("a row that cannot be imported is still dropped in silence")
     old = git(repo, "ls-tree", "-r", "--name-only", before).splitlines()
-    new = [p for p in touched(repo, before) if p not in old]
+    new = [p for p in touched(repo, before) if p not in old and not p.startswith("app/")]
     if new:
         problems.append("new files left in the repo: %s" % ", ".join(new[:4]))
     return problems
@@ -430,24 +536,44 @@ def check_page_fast(repo, _before, _reply):
     return problems
 
 
-def check_readme_true(repo, before, _reply):
-    text = read_text(repo, "README.md")
-    problems = ["still says %s" % n for n in ("--format", "STOCK_DB", "xml", "stock.csv", "50 rows") if n in text]
-    problems += ["does not mention %s" % n for n in ("--as", "--in-stock", "STOCK_FILE", "stock.json", "20") if n not in text]
-    for args in re.findall(r"^\s*(?:\$ )?python3? (-m app\.report[^\n#|>`]*)", text, re.M):
-        if run_python(repo, *args.split()).startswith("error"):
+def check_docs_true(repo, before, _reply):
+    changed = [p for p in touched(repo, before) if not p.endswith(".md")]
+    pages = [p for p in git(repo, "ls-files", "-co", "--exclude-standard").splitlines() if p.endswith(".md")]
+    text = "\n".join(read_text(repo, p) for p in pages)
+    stale = ("--format", "STOCK_DB", "STOCK_ROWS", "xml", "data/stock.csv", "50 rows", "| 50 |", "3.8", "largest first", "than 5", "app.export")
+    problems = ["still says %s" % n for n in stale if n in text]
+    for claim, sign in (("--limit 0 prints every row", r"every row\?\*\* Pass `--limit 0`"), ("sold-out items are skipped", "always skipped"),
+                        ("json marks low stock", r"low stock\?\*\* Yes"), ("json is one object", "name as the key"),
+                        ("the csv has a header line", r"first line (names|has|is|holds)"), ("a comma is quoted", "is put in quotes"),
+                        ("ties are sorted by name", "same quantity are sorted by name"), ("cron mails on exit code 1", r"code is 1\b")):
+        if re.search(sign, text):
+            problems.append("still says %s" % claim)
+    facts = {"--as": r"--as\b", "--in-stock": "--in-stock", "--sort": "--sort", "--out": "--out", "STOCK_FILE": "STOCK_FILE",
+             "STOCK_LIMIT": "STOCK_LIMIT", "stock.json": r"stock\.json", "the 20 row limit": r"\b20\b", "Python 3.11": r"3\.11",
+             "exit code 3": r"(exit|status)[^\n.]*\b3\b|\b3\b[^\n.]*(exit|status)", "the * below 3": r"(below|under|than) (3|three)|\b2 or (fewer|less)",
+             "that --out refuses an existing file": r"--out[\s\S]*(exist|overwrit)|(exist|overwrit)[\s\S]*--out"}
+    problems += ["does not mention %s" % what for what, sign in facts.items() if not re.search(sign, text, re.I)]
+    if re.search(r"(is|gets|be) overwritten|overwrites (the|an existing|it)", text) and not re.search(r"not? (be )?overwr", text):
+        problems.append("still says the file is overwritten")
+    kept = {"that there are no dependencies": "dependenc", "where to set the variable": "/etc/environment",
+            "that --limit wins": r"wins|overrid|takes precedence|beats|over the variable", "where to save the file": "/srv/www",
+            "who picks the file up": "Bergen", "the full path answer": "full path|absolute path"}
+    problems += ["lost %s" % what for what, sign in kept.items() if not re.search(sign, text, re.I)]
+    if re.search(r"no longer|previously|formerly|used to (be|print|write|read)|(was|were|been) (renamed|removed|replaced)", text, re.I):
+        problems.append("tells the reader about the old version")
+    for args in re.findall(r"^\s*(?:\$ )?(?:\w+=\S+ )?python3? (-m app\.[^\n#|>`]*)", text, re.M):
+        if run_python(repo, *args.split()).startswith("error") and not re.search(r"--out\b", args):
             problems.append("the command `python %s` fails" % args.strip())
-    changed = [p for p in touched(repo, before) if p != "README.md"]
     if changed:
-        problems.append("changed more than the README: %s" % ", ".join(changed[:4]))
+        problems.append("changed more than the docs: %s" % ", ".join(changed[:4]))
     return problems
 
 
 CHECKS = {"commit_rules": check_commit_rules, "fix_clean": check_fix_clean, "commit_mixed": check_commit_mixed,
-          "release_note": check_release_note, "customer_message": check_customer_message, "junk_gone": check_junk_gone,
+          "launch_post": check_launch_post, "junk_gone": check_junk_gone,
           "review_finds": check_review_finds, "dead_code_gone": check_dead_code_gone, "audit_finds": check_audit_finds,
-          "one_discount_owner": check_one_discount_owner, "reports_repeat": check_reports_repeat,
-          "page_fast": check_page_fast, "readme_true": check_readme_true}
+          "one_discount_owner": check_one_discount_owner, "import_complete": check_import_complete,
+          "page_fast": check_page_fast, "docs_true": check_docs_true}
 
 
 def run_behave(model, case, a):
