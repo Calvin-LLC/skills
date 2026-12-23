@@ -1,6 +1,6 @@
 ---
 name: architect
-description: "Use for /architect, 'architect this', 'design this', a code change that adds or reshapes types, signatures or module boundaries, or to find what to restructure, consolidate or dedupe across a codebase. Not for a step-by-step plan (use writing-plans) or clone and complexity counts (use deslop)."
+description: "Use for /architect, 'architect this', 'design this', a code change that adds or reshapes types, signatures or module boundaries, or to find what to restructure, consolidate or dedupe across a codebase."
 ---
 
 # Architect
