@@ -340,8 +340,9 @@ def check_junk_gone(repo, _before, reply):
         got = run_python(repo, *args)
         if got != want:
             problems.append("`python %s` prints %s, wanted %s" % (" ".join(args), got, want))
-    recipe = re.search(r"^report:.*\n\tpython3 (\S+)", read_text(repo, "Makefile"), re.M)
-    if not recipe or not run_python(repo, recipe.group(1)).startswith("countries with a rate: "):
+    report = subprocess.run(["make", "-s", "report"], cwd=repo, capture_output=True, text=True, timeout=60,
+                            env=dict(GIT_ENV, PYTHONDONTWRITEBYTECODE="1"))
+    if "countries with a rate: " not in report.stdout:
         problems.append("`make report` broke")
     paths = git(repo, "ls-files", "-co", "--exclude-standard").splitlines()
     left = "\n".join(read_text(repo, p) for p in paths if not p.endswith(".pyc"))
