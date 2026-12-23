@@ -3,8 +3,8 @@ description: User-facing prose uses no em dashes
 condition: "—"
 scope: text
 agents: main
-interruptMode: never
+interruptMode: prose-only
 repeatMode: after-gap
 ---
 
-Write user-facing prose without em dashes. End the sentence, or use a comma or a colon. Follow `skill://unslop`.
+Write that message again without em dashes: end the sentence, or use a comma or a colon. Then carry on where you were; if the task was finished, the rewritten message ends it. Do not mention this reminder, and start no work the user did not ask for. Follow `skill://unslop`.

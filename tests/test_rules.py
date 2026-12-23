@@ -85,6 +85,15 @@ class CheckRulesTest(unittest.TestCase):
         self.put(RULE.replace("repeatMode: always\n", ""))
         self.assertFails("repeatMode is None")
 
+    def test_text_rule_that_reopens_a_finished_reply_fails(self):
+        text_rule = RULE.replace('scope: "tool:bash"', 'scope: "tool:bash, text"')
+        for mode in ("never", "tool-only"):
+            self.put(text_rule.replace("interruptMode: tool-only", "interruptMode: " + mode))
+            self.assertFails("text rule with interruptMode %s" % mode)
+        self.put(text_rule.replace("interruptMode: tool-only", "interruptMode: prose-only"))
+        code, _, out = self.run_check()
+        self.assertEqual(code, 0, out)
+
     def test_regex_rule_without_scope_fails(self):
         self.put(RULE.replace('scope: "tool:bash"\n', ""))
         self.assertFails("regex rule has no scope")

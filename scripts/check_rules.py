@@ -85,6 +85,8 @@ def static_problems(text):
         value = fields.get(key)
         if value not in allowed:
             problems.append("%s is %r; set one of %s" % (key, value, ", ".join(sorted(allowed))))
+    if "text" in re.split(r",\s*", ", ".join(as_list(fields.get("scope")))) and fields.get("interruptMode") in ("never", "tool-only"):
+        problems.append("text rule with interruptMode %s makes OMP run one more turn after a finished reply; use prose-only" % fields["interruptMode"])
     if VERSION.search(text):
         problems.append("holds a version number (%s); a rule names behaviour, not a release" % VERSION.search(text).group(0))
     return problems
