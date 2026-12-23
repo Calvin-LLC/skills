@@ -21,8 +21,9 @@ All intermediate outputs go in the OS temp directory (`tempfile.gettempdir()`). 
    - **Duplicate helpers and reuse:** new logic that re-implements an existing utility, parser, or sibling helper.
    - **Efficiency and data flow:** `O(N^2)` nested scans, N+1 I/O in loops, avoidable per-iteration allocations, redundant work.
    - **Ownership, RAII, and bounds:** unclosed handles/locks/transactions on error paths, ambiguous raw owning pointers, new hidden mutable globals, unbounded loops/queues/retries, silent `catch`/discarded errors.
+   - **Data contracts:** what each changed line expects against what callers, data files, and docs hold: argument and return shapes, field names, units, limits, and key types (an id stored as text in one file and a number in another never matches).
    - **Boundaries and sprawl:** platform/framework/wire types leaking into core domain code, new `_v2`/`_final`/`_copy`/stray report files, scratch files left in the tree.
-3. Run the repo's existing lint, type, and test checks on the touched scope.
+3. Run the repo's existing lint, type, and test checks on the touched scope. Then run the changed path end to end on the repo's own data. The first crash hides the ones behind it: patch it in a scratch copy outside the repo and rerun until the path completes, and report every failure on the way.
 4. Report verified findings (`file:line`, rule violated, concrete fix). Apply only approved or explicitly requested fixes in behavior-preserving slices, then re-verify the tests.
 
 ## Full-repo mode
@@ -46,14 +47,15 @@ Read `references/semantic-audit.md` and spawn the three independent read-only pa
 ### Phase 3: Spot-verify and present one plan
 
 1. Re-read every cited `file:line` from Phase 0 and Phase 2 yourself. Drop unverified, speculative, or style-only claims.
-2. Before proposing any delete or move, verify references across code, config, CI, docs, strings, and scripts (`lsp` `references` or `grep`), check `git log --follow` (or mtime for untracked), and diff version piles so unique content is preserved.
-3. Present one ranked plan table in the reply: `id | area | paths | evidence | action | risk | pin`. Actions are `delete`, `git mv <dest>`, `consolidate`, `fix-ownership/bounds`, `add-boundary-enforcer`, `ignore`, or `keep`. Group related scratch/probe items into one row.
-4. Stop and wait for approval. Make zero edits before the user approves.
+2. Before proposing any delete or move, verify references across code, config, CI, docs, strings, and scripts (`lsp` `references` or `grep`), and check `git log --follow` (or mtime for untracked).
+3. Read every file before you call it junk. A name (`_final`, `_v2`, `copy`, `old`, `tmp`) is a reason to look, never a verdict, and "nothing references it" says nothing about a note. Diff version piles. Content that exists nowhere else (a date, decision, contact, rate, or function) makes the file a `keep`, or a `consolidate` into the live file that owns the topic.
+4. Present one ranked plan table in the reply: `id | area | paths | evidence | action | risk | pin`. Actions are `delete`, `git mv <dest>`, `consolidate`, `fix-ownership/bounds`, `add-boundary-enforcer`, `ignore`, or `keep`. Group related scratch/probe items into one row.
+5. Stop and wait for approval. Make zero edits before the user approves. When the user already waived approval, steps 1 to 3 still apply.
 
 ### Phase 4: Ordered, pinned apply waves (on approval)
 
 Act on approved rows only, verifying the pinned test/build check after each wave:
-1. **Wave 1 (safe deletions and sprawl):** `git rm` dead/throwaway tracked files. Never delete untracked operator work without explicit yes; on a yes, move it to a dated folder in the OS temp directory and print that path unless told to delete permanently.
+1. **Wave 1 (safe deletions and sprawl):** `git rm` dead/throwaway tracked files. In the reply, list each deleted file with any unique content it held and where that content is now. Never delete untracked operator work without explicit yes; on a yes, move it to a dated folder in the OS temp directory and print that path unless told to delete permanently.
 2. **Wave 2 (local ownership, bounds, and efficiency fixes):** fix RAII/scope-bound release, remove hidden mutable globals, add explicit bounds, and replace hot-path inefficiencies without changing behavior.
 3. **Wave 3 (semantic consolidation and layout moves):** merge duplicate implementations, collapse pass-through wrappers, and reorganize nested folders with `git mv`, updating every caller, config, and doc reference in the same wave (zero compatibility shims). Measure pre/post LOC and verify equivalence.
 4. **Wave 4 (prevention):** wire approved native boundary enforcers (`references/engineering-standard.md`) into existing CI/hooks and refresh `AGENTS.md` placement rules via `read skill://init/SKILL.md`.
