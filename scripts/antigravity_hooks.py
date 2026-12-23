@@ -7,8 +7,6 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_rules import as_list, split_rule
-from claude_hooks import Condition, matches_scope, path_matches, write_atomic
 
 REPO = Path(__file__).resolve().parents[1]
 HOOK_NAME = "calvin-skills"
@@ -62,10 +60,15 @@ def last_assistant_text(transcript_path):
     return ""
 
 
+def is_stop(event):
+    return isinstance(event, dict) and event.get("hookEventName") == "Stop"
+
+
 def event_text(event):
-    hook_event = event.get("hookEventName")
+    if not isinstance(event, dict):
+        raise ValueError("Hook input must be a JSON object")
     agent = agent_kind(event)
-    if hook_event == "Stop":
+    if is_stop(event):
         reason = event.get("terminationReason") or ""
         if reason and reason != "NO_TOOL_CALL":
             return None
@@ -79,8 +82,8 @@ def event_text(event):
         if not text.strip():
             return None
         return "text", "", "", text, agent
-    if hook_event != "PreToolUse":
-        raise ValueError("Unsupported Antigravity hook event: " + str(hook_event))
+    if event.get("hookEventName") != "PreToolUse":
+        raise ValueError("Unsupported Antigravity hook event: " + str(event.get("hookEventName")))
     call = event.get("toolCall")
     if not isinstance(call, dict):
         raise ValueError("PreToolUse input must include toolCall")
@@ -105,10 +108,13 @@ def event_text(event):
 
 
 def evaluate(event):
-    hook_event = event.get("hookEventName")
+    from check_rules import as_list, split_rule
+    from claude_hooks import Condition, matches_scope, path_matches
+
+    passed = {"decision": ""} if is_stop(event) else {"decision": "allow"}
     extracted = event_text(event)
     if extracted is None:
-        return {"decision": ""} if hook_event == "Stop" else {"decision": "allow"}
+        return passed
     source, tool, path, text, agent = extracted
     hits = []
     rules = sorted((REPO / "rules").glob("*.md"))
@@ -130,11 +136,21 @@ def evaluate(event):
         if matches_scope(fields.get("scope"), source, tool, path) and any(pattern.search(text) for pattern in conditions):
             hits.append((rule.stem, body))
     if not hits:
-        return {"decision": ""} if source == "text" else {"decision": "allow"}
+        return passed
     reason = "\n\n".join("[%s] %s" % hit for hit in hits)
-    if source == "text":
-        return {"decision": "continue", "reason": reason}
-    return {"decision": "deny", "reason": reason}
+    return {"decision": "continue" if is_stop(event) else "deny", "reason": reason}
+
+
+def respond(stream):
+    event = None
+    try:
+        event = json.load(stream)
+        return evaluate(event)
+    except Exception as error:
+        detail = " ".join(("%s: %s" % (type(error).__name__, error)).split())[:300]
+        reason = "The %s hook (scripts/antigravity_hooks.py) failed: %s" % (HOOK_NAME, detail)
+        print(reason, file=sys.stderr)
+        return {"decision": ""} if is_stop(event) else {"decision": "deny", "reason": reason}
 
 
 def script_path(repo):
@@ -183,6 +199,8 @@ def remove_legacy_rule_links(root, repo):
 
 
 def install(root):
+    from claude_hooks import write_atomic
+
     root = root.resolve()
     if not root.is_dir():
         raise ValueError("Antigravity config directory is not installed: " + str(root))
@@ -217,8 +235,7 @@ def main():
     if args.install is not None:
         install(args.install)
     else:
-        decision = evaluate(json.load(sys.stdin.buffer))
-        print(json.dumps(decision))
+        print(json.dumps(respond(sys.stdin.buffer)))
     return 0
 
 

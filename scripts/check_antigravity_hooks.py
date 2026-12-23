@@ -12,14 +12,26 @@ REPO = Path(__file__).resolve().parents[1]
 
 
 def run_hook(command, event):
+    payload = event if isinstance(event, bytes) else json.dumps(event).encode("utf-8")
     started = time.perf_counter()
     if os.name == "nt":
-        result = subprocess.run("cmd.exe /d /s /c " + command, input=json.dumps(event).encode("utf-8"),
-                                capture_output=True)
+        result = subprocess.run("cmd.exe /d /s /c " + command, input=payload, capture_output=True)
     else:
-        result = subprocess.run(["sh", "-c", command], input=json.dumps(event).encode("utf-8"),
-                                capture_output=True)
+        result = subprocess.run(["sh", "-c", command], input=payload, capture_output=True)
     return result, (time.perf_counter() - started) * 1000
+
+
+def check_failure(command, event, expected, error_name):
+    result, elapsed = run_hook(command, event)
+    output = json.loads(result.stdout) if result.returncode == 0 else None
+    if output is None or output.get("decision") != expected:
+        raise ValueError("internal error must exit 0 with decision %r, got exit %d, stdout %r for %r"
+                         % (expected, result.returncode, result.stdout, event))
+    if expected == "deny" and not ("calvin-skills" in output["reason"] and error_name in output["reason"]):
+        raise ValueError("deny reason must name the hook and %s: %r" % (error_name, output["reason"]))
+    if error_name.encode() not in result.stderr:
+        raise ValueError("stderr must name %s: %r" % (error_name, result.stderr))
+    return elapsed
 
 
 def write_transcript(path, rows):
@@ -180,15 +192,41 @@ def main():
         for event, expected in extra:
             timings.append(check_case(commands, event, expected))
 
-        bad_result, elapsed = run_hook(commands["PreToolUse"], {"hookEventName": "Unknown"})
-        if bad_result.returncode != 2 or not bad_result.stderr:
-            raise ValueError("unknown hook event did not fail closed")
-        timings.append(elapsed)
+        harmless = {"hookEventName": "PreToolUse", "toolCall": {"name": "run_command", "args": {"CommandLine": "ls"}}}
+        stop = {"hookEventName": "Stop", "terminationReason": "NO_TOOL_CALL", "executionNum": 0,
+                "transcriptPath": str(still_bad)}
+        failures = [
+            ("PreToolUse", b'{"hookEventName": "PreToolUse", ', "deny", "JSONDecodeError"),
+            ("PreToolUse", b"", "deny", "JSONDecodeError"),
+            ("PreToolUse", b"[]", "deny", "ValueError"),
+            ("PreToolUse", {"hookEventName": "Unknown"}, "deny", "ValueError"),
+            ("PreToolUse", {"hookEventName": "PreToolUse"}, "deny", "ValueError"),
+            ("Stop", dict(stop, executionNum="many"), "", "ValueError"),
+        ]
+        for name, event, expected, error_name in failures:
+            timings.append(check_failure(commands[name], event, expected, error_name))
+
+        unreadable = repo / "rules" / "unreadable.md"
+        unreadable.mkdir()
+        read_error = "PermissionError" if os.name == "nt" else "IsADirectoryError"
+        timings.append(check_failure(commands["PreToolUse"], harmless, "deny", read_error))
+        timings.append(check_failure(commands["Stop"], stop, "", read_error))
+        unreadable.rmdir()
+
+        module = repo / "scripts" / "claude_hooks.py"
+        module.rename(module.with_suffix(".gone"))
+        timings.append(check_failure(commands["PreToolUse"], harmless, "deny", "ModuleNotFoundError"))
+        module.with_suffix(".gone").rename(module)
+        timings.append(check_case(commands, harmless, "allow"))
+
+        missing = subprocess.run(install[:-1] + [str(base / "missing")], capture_output=True)
+        if missing.returncode == 0 or not missing.stderr:
+            raise ValueError("--install into a missing folder must exit non-zero with an error")
         if (repo / "scripts" / "__pycache__").exists():
             raise ValueError("hook execution left __pycache__ inside repo")
 
         print("PASS antigravity_hooks: %d rule cases, %d edge cases; existing hooks and user rules preserved; max %.1f ms"
-              % (sum(map(len, cases.values())), len(extra) + 1, max(timings)))
+              % (sum(map(len, cases.values())), len(timings) - sum(map(len, cases.values())), max(timings)))
     return 0
 
 
