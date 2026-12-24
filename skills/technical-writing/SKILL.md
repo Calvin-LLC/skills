@@ -11,7 +11,7 @@ Above the layers:
 
 - **Before you draft, read the brief, the sources, and any existing text on the topic.** Match the stated length, format, and citation rules. Don't guess what a file says.
 - **A sample of the user's own prose outranks the layers.** Match its voice.
-- **Docs describe what is, not the edit that produced it.** No change-log narration: "removed on <date>", "moved from X", "per the owner". A deleted thing leaves no line behind. Git is the record.
+- **Docs are the spec and describe what is.** Write settled requirements into the docs in full in the same change and delete every line that disagrees. No change-log narration: "removed on <date>", "moved from X", "per the owner". A deleted thing leaves no line behind. Git is the record.
 - **Prune.** Delete status reports, closure reports, and duplicate pages. Keep one page per job. Link instead of restating.
 - **Cut every word that does no work, and use the short, everyday word.** "In order to" is "to". "Use", not "utilize". A long word has to buy its length with precision.
 - **Write the real name.** The codebase is the word list: the real symbol, file, flag, or command, not a synonym or a description of it.

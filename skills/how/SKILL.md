@@ -45,7 +45,7 @@ Spawn one `task` item with no `agent` (the default worker; tell it to stay read-
 
 ### Step 4. Present
 
-Present the explainer's output in the sections `references/explainer-prompt.md` defines. Edit lightly for clarity or conversation context; don't substantially rewrite.
+Present the explainer's output in the sections `references/explainer-prompt.md` defines. Edit lightly for clarity or conversation context; don't substantially rewrite. When behaviour is unclear, draw expected behaviour next to actual behaviour as a fenced `mermaid` diagram per `skill://architect/references/diagrams.md` (`stateDiagram-v2` for states, `flowchart TD` for flow), then close the gap.
 
 ## Status audit
 

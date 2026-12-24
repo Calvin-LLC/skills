@@ -12,6 +12,7 @@ Concrete folder-structure, entrypoint, and configuration conventions for organiz
 - **Client / CLI split.** Separate argument parsing, a shared connection/API client, command handlers, and output formatting. Delete duplicated protocol or client logic whenever a shared library already owns it.
 - **Typed configuration parsed once.** Parse env vars, flags, and config files once at startup into typed structs/objects. Keep shared interface definitions in their owning header or module, and keep private tuning constants beside their implementation. Never grow a global mega-config file that every module includes.
 - **Domain vocabulary and ADRs.** Keep a single bounded context's glossary at root `GLOSSARY.md` and ADRs under `docs/adr/NNNN-slug.md` (multi-context repos use root `GLOSSARY-MAP.md` plus per-context `src/<context>/GLOSSARY.md` and `docs/adr/`). Create both lazily, only when a term settles or a decision meets the 3-part ADR bar (hard to reverse, surprising without context, real trade-off).
+- **One home for each fact.** Keep version numbers, dates, and counts where git or a command already keeps them instead of duplicating them across docs.
 
 ## When NOT to over-nest
 
@@ -25,3 +26,4 @@ Concrete folder-structure, entrypoint, and configuration conventions for organiz
 - Edit existing files in place; never create `_v2`, `_final`, `_fixed`, `_copy`, or `.bak` siblings.
 - Put analysis summaries in the reply unless the user explicitly asks for a committed doc. Durable facts belong in the doc that already owns the topic.
 - Before creating any new tracked file, name who executes or reads it next week; if nobody does, write it to the OS temp directory.
+- Leave the user's untracked work where it is; list it and ask before moving or deleting it.

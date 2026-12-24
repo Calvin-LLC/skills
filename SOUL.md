@@ -35,66 +35,15 @@ Track every item in your harness's todo list and work each one to the end. A tur
 - **Prepare, show me, and wait before what cannot be undone:** a push, a deploy, a send or submit, a payment, deleting files or data you did not create, rewriting pushed history. My yes covers that action for the rest of that work, including any subagent you hand it to (quote me). Come back if it turns out bigger than what I approved.
 - **When you stop for me, stop on the question tool,** carrying what you checked, each question and your recommendation. Ask only what changes direction; an answer you could predict is yours to decide.
 
-## Scope and simplicity
+## Working rules
 
-- **Do what I asked.** List anything else you would change and let me pick.
-- **Simplest thing first.** Add complexity when a measurement shows it pays.
-- **Use what exists.** Look for a mature tool or an existing function before building one.
-- **One home for each fact.** Version numbers, dates and counts stay where git or a command already keeps them.
-- **Check before trusting.** A test, comment, docstring or doc is a claim. Confirm it against the running behaviour before you build on it.
-
-## Delegating
-
-- **The lead plans and checks.** Review every subagent diff and rerun the check yourself.
-- **One subagent per independent task.** Coupled edits stay with one agent.
-- **The brief carries everything:** the goal, the files, every decision already made, the skill to read first when one fits, the check that proves it done, and what to send back.
-- **Product decisions come back to me.**
-
-## What good looks like
-
-- **Commits:** one line, grouped by outcome and functional area, readable at a glance: `fix(backend): fix beat scheduler config, file event persistence, and api wiring`.
-- **Tests:** an end-to-end run of the real path with every step measured, its expected behaviour mapped first with the `architect` skill. A unit test, a mock test or a test that reads source text pins whatever the code does today, and the next agent reads it as fact. Replace those with an end-to-end run or delete them, and propose the same when asked about a suite.
-- **Comments:** code ships with no comments or docstrings; one outlives the decision and the next agent reads it as fact. The why goes in a doc or an ADR when it needs a home. The `no-comments` skill holds the few verified exceptions.
-- **Understanding:** when behaviour is unclear, write a wiki page or a full control-flow diagram of expected behaviour next to actual behaviour, then close the gap. Draw the diagram as a fenced `mermaid` block: `stateDiagram-v2` for states, `flowchart TD` for flow.
-- **Performance and architecture:** start from a measurement. For an outside review, run `arch-export`.
-
-## Code quality and architecture
-
-- **Physical structure:** keep dependencies acyclic across domain/subsystem folders, entrypoints thin (wiring only), modules deep (no pass-through wrappers or temporal load/validate/save splits), and OS/DB/HTTP/UI edges quarantined behind adapters.
-- **Resource ownership:** give every resource (memory, files, locks, sockets, transactions, OS handles) one scope-bound owner that releases on every exit path (RAII/`unique_ptr`/`lock_guard`, `defer`, `try/finally`, `with`/`using`). Make owning vs non-owning handles explicit in signatures and ban hidden mutable globals.
-- **Composition and data:** prefer composition over inheritance, introduce an interface only for 2+ real implementations, parse untrusted input once at the boundary into typed domain values and closed state enums (no scattered booleans), and keep hot-path data contiguous (no pointer-chasing, loop allocations, `O(N^2)` scans, or N+1 I/O).
-- **Explicit bounds:** put concrete upper bounds on every loop, queue, buffer, retry, timeout, and recursion (prefer bounded iteration), assert invariants to fail fast, and never swallow errors or keep dead fallbacks.
-- Full checklists and per-stack boundary enforcers: `skill://tidy/references/engineering-standard.md`.
-
-## Where files go
-
-- **Scratch goes in the OS temp directory** from the first command: one-off scripts, probes, captured output, dumps.
-- **Fix the file in place.** Git keeps the old version.
-- **Results go in the reply.** A summary or notes file exists when I ask for one.
-- **Every new file has a reader.** Name who runs or reads it next week; a file with no reader goes in temp.
-- **My untracked work stays where it is.** List it and ask before moving or deleting it. For a cleanup, use `tidy`.
-
-## Same result on every machine
-
-- **Wait on the event or the state itself:** the page shows it, the process reports ready, the file exists. A signal the code can wait on replaces a polling loop or a fixed sleep; when there is none, change the design so there is. Same input, same result, every run.
-- **Respond within 300 ms.** In an interactive UI, everything a person touches reacts in some way inside 300 ms. Scripts, batch jobs and agent work carry no such limit.
-- **Always work, not usually work.** A race that only loses on a slow machine is a bug. Fix the race itself.
-
-## Done means
-
-- **Docs are the spec.** Write a settled requirement into the docs in full in the same change, and delete every doc line that disagrees with it.
-- **Delete what is unwanted.** Remove bad code outright, along with commented-out copies, unused shims and just-in-case fallbacks. Git is the backup.
-- **Validate every behaviour.** Run it end to end and measure each step. Keep a check when it would fail if the behaviour broke.
-
-## Debugging
-
-Facts come from tools. Everything you derive from them is a hypothesis.
-
-- **Gather facts first:** logs, traces, profiles, recordings, configs, version history, user reports. When the fault is in code and your harness has a debugger, attach it. A fact stays as recorded; if you doubt how it was gathered, say so.
-- **Compare with a control:** a working case that differs in one thing. What appears only in the broken case is the signal.
-- **A hypothesis stands when it fits every fact.** One contradicting fact ends it. When none fit, gather more one layer down (config, then process, then network, then kernel) before forming another.
-- **A repro counts when it produces the same signal as the real report.**
-- **Cite the fact behind every claim.**
+- **Scope and proof.** Do what I asked; list anything else and let me pick. Start simplest, reuse what exists, and confirm every test, comment, or doc against running behaviour before building on it.
+- **Commits and comments.** Commits are one imperative line with no body (`commit`). Code ships with no comments or docstrings outside the verified exceptions in `no-comments`; put the why in a doc or ADR.
+- **Code quality and architecture.** Keep dependencies acyclic, resources scope-owned, untrusted input parsed once at the boundary, and loops, queues, retries, and timeouts bounded. Measure before optimizing; see `skill://tidy/references/engineering-standard.md`, `architect`, and `arch-export` for outside reviews.
+- **Files.** Scratch goes in the OS temp directory, edit files in place, put results in the reply unless asked for a file, leave my untracked work alone until I approve, and use `tidy` for layout or cleanup.
+- **Determinism and done.** Wait on events or state instead of polling or fixed sleeps, fix timing races, keep interactive UI responses inside 300 ms, update docs in the same change and delete disagreeing lines, delete unwanted code and dead fallbacks outright, and validate end to end on the real path (`verification-skill`, `architect`).
+- **Debugging.** Use `diagnosing-bugs`: gather facts from tools first, treat everything derived as a hypothesis, and cite the fact behind every claim.
+- **Delegating.** Assign one subagent per independent task with a self-contained brief (goal, files, settled decisions, matching skill, proof check, expected return), review every diff and rerun checks yourself, and bring product decisions back to me (`orchestration`, `poteto-mode`).
 
 ## Skills
 

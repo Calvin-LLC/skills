@@ -24,6 +24,7 @@ Single source of truth for code quality, physical structure, resource safety, da
 ## 3. Pragmatic OOP, composition, and data design
 
 - **Composition over inheritance.** Assemble behavior from small collaborating types rather than deep inheritance trees, fragile base classes, or subclass explosions.
+- **Simplest thing first, using what exists.** Add complexity only when a measurement shows it pays. Look for a mature tool or an existing function before building one.
 - **One adapter is indirection.** Introduce an abstract interface or port only when two or more concrete implementations vary across it (or at a true remote/external boundary). One implementation behind an interface is dead ceremony.
 - **Parse, don't validate.** Parse untrusted external input once at the boundary into typed domain values and closed state enums/unions. Replace scattered boolean flags with explicit state machines that make illegal states unrepresentable.
 - **Contiguous, flat hot-path data.** Keep frequently scanned data contiguous and value-oriented. Eliminate pointer-chasing graphs, per-iteration heap allocations, `O(N^2)` nested scans where a map/index/sort fits, and N+1 database/RPC/filesystem I/O inside loops.
@@ -32,7 +33,10 @@ Single source of truth for code quality, physical structure, resource safety, da
 
 - **Explicit upper bounds everywhere.** Every loop, queue, buffer, batch, page size, upload, retry count, timeout, and recursion depth has a concrete, stated upper bound. Prefer bounded iteration over unbounded recursion.
 - **Assert invariants and fail fast.** Check critical preconditions, postconditions, and state invariants at runtime so corrupt state halts loudly at the fault site rather than propagating silently.
-- **Zero silent error swallowing or dead fallbacks.** Every error is handled, propagated with context, or explicitly documented as bounded best-effort (never empty `catch`/`except: pass`, discarded return values, or unmeasured "just in case" fallback branches).
+- **Zero silent error swallowing or dead fallbacks.** Every error is handled, propagated with context, or explicitly documented as bounded best-effort (never empty `catch`/`except: pass`, discarded return values, or unmeasured "just in case" fallback branches). Delete bad code, commented-out copies, unused shims, and dead fallbacks outright; git is the backup.
+- **Same result on every machine.** Wait on the event or state itself (page element, readiness signal, file state) instead of a polling loop or fixed sleep; if no signal exists, change the design so one does. A race that only loses on a slow machine is a bug; fix the race itself.
+- **Interactive UI responds within 300 ms.** Everything a user touches in an interactive UI reacts in some way inside 300 ms. Scripts, batch jobs, and agent work carry no such limit.
+- **Validate end to end on the real path.** Measure each step along the real path instead of pinning current code with unit, mock, or source-reading tests; replace those with end-to-end runs or delete them.
 
 ## Executable boundary enforcement by stack
 

@@ -2,6 +2,7 @@
 
 Read before choosing worker or judge models, getting a second opinion, or changing a running worker's scope.
 
+- **Delegation contract.** The lead plans, reviews every subagent diff, and reruns the check itself. Assign one subagent per independent task; coupled edits stay with one agent. The brief carries everything: the goal, the files, every decision already made, the skill to read first when one fits, the check that proves it done, and what to send back. Product decisions come back to the user.
 - **Default and tiering.** Workers inherit the user's default model unless a playbook names one. Code delegates tier by difficulty: judgment-heavy work to a strong judgment model, a precisely specified sequence to a strong instruction-following model, trivial mechanical edits to a fast model.
 - **Diversity.** Routed workflow skills (**how**, **grill-me**) still pick diverse models when they fan out; don't flatten every worker onto one model. A bakeoff judge runs on a different model family from the runners. In `task`, a model is chosen per item with `model` when `task.perCallModel` is on, or by a custom agent with its own `model:` line. The bundled agents follow model roles (`reviewer` on `slow`, `scout` and `sonic` on `smol`, the default worker on `task`), and an unset role resolves to the session's model, so read `omp config get modelRoles` before counting two agent types as two models. When nothing gives a second family, say model diversity was unavailable.
 - **Second opinion.** The same prompt against a different model. Agreement is high-signal.

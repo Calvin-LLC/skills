@@ -9,6 +9,17 @@ The skill is Phase 1. With a command that goes red on this bug in seconds, every
 
 This skill owns the debugging method for every bug. Two cases start in a poteto-mode playbook and return here with a cause: a live process that spins, leaks or glitches (`skill://poteto-mode/playbooks/runtime-forensics.md`), and a capture that already exists (`skill://poteto-mode/playbooks/trace-forensics.md`).
 
+## Evidence discipline
+
+Facts come from tools. Everything you derive from them is a hypothesis.
+
+- **Gather facts first:** logs, traces, profiles, recordings, configs, version history, user reports. A fact stays as recorded; if you doubt how it was gathered, say so.
+- **Check before trusting:** a test, comment, docstring, or doc is a claim. Confirm it against running behavior before building on it.
+- **Compare with a control:** a working case that differs in one thing. What appears only in the broken case is the signal.
+- **A hypothesis stands when it fits every fact.** One contradicting fact ends it. When none fit, gather more one layer down (config, then process, then network, then kernel) before forming another.
+- **A repro counts when it produces the same signal as the real report.**
+- **Cite the fact behind every claim.**
+
 ## Redact first
 
 Every command, output and captured artifact you show has secrets replaced with `<REDACTED>`: auth headers, cookies, tokens, keys. Build loops against environment variables so the credential stays out of what you quote. Quote only the lines that carry the signal. Do this on HAR files and log dumps before they go in a report.
@@ -49,7 +60,7 @@ When the failure crosses components (CI to build to deploy, API to service to da
 
 ## Phase 5: fix and prove
 
-Fix the root cause. Prove it by re-running the Phase 1 command against the original, un-minimised scenario and showing it go from red to green, plus the neighbouring paths that share the flaw. Keep the proof as the loop script itself or in the final reply.
+Fix the root cause. Wait on the event or state itself instead of polling or fixed sleeps; a race that only loses on a slow machine is a bug, so fix the race itself. Prove it by re-running the Phase 1 command against the original, un-minimised scenario and showing it go from red to green, plus the neighbouring paths that share the flaw. Keep the proof as the loop script itself or in the final reply.
 
 After two failed fixes that share one premise, stop patching and test the premise before trying a third. Write down the one sentence both fixes assumed, then run a direct falsifying observation that comes out differently if that premise is false (check how the failures are distributed, not only how large they are).
 

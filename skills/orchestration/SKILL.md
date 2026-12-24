@@ -9,6 +9,13 @@ This discovery stub loads the version-matched guide from the Orca executable use
 
 Never substitute a non-Orca subagent tool when the user asked for Orca orchestration.
 
+## Delegation invariants
+
+- Assign one worker per independent task; coupled edits stay with one worker.
+- Put everything in the brief: the goal, the files, every settled decision, the skill to read first when one fits, the check that proves it done, and what to return.
+- The coordinator reviews every worker diff and reruns the check itself; a done report is a claim.
+- Product decisions come back to the user.
+
 ## Resolve the CLI for this session
 
 Choose the executable once and reuse it for every later command:
